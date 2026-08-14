@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block page_title %}Stock Report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Total stock value: <span class="text-primary">{{ total_value|floatformat:2 }}</span></h5>
+  <div class="d-flex gap-2">
+    <a href="{% url 'reports:stock_report_excel' %}" class="btn btn-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    <button class="btn btn-outline-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>PDF</button>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th class="text-end">Stock</th><th class="text-end">Min</th><th class="text-end">Cost</th><th class="text-end">Value</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="fw-semibold">{{ r.product.name }}</td>
+          <td><code>{{ r.product.sku }}</code></td>
+          <td>{{ r.product.category.name }}</td>
+          <td class="text-end">{{ r.stock|floatformat:2 }}</td>
+          <td class="text-end">{{ r.min|floatformat:2 }}</td>
+          <td class="text-end">{{ r.product.purchase_price|floatformat:2 }}</td>
+          <td class="text-end fw-semibold">{{ r.value|floatformat:2 }}</td>
+          <td>
+            {% if r.status == 'out' %}<span class="badge bg-danger">Out</span>
+            {% elif r.status == 'low' %}<span class="badge bg-warning text-dark">Low</span>
+            {% else %}<span class="badge bg-success">OK</span>{% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No products.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

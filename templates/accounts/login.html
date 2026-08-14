@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Login — StockSys{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
+  <div class="card" style="width: 400px;">
+    <div class="card-body p-4">
+      <div class="text-center mb-4">
+        <i class="bi bi-box-seam-fill display-4 text-teal"></i>
+        <h4 class="mt-2 mb-0">StockSys</h4>
+        <p class="text-muted">Stock Management System</p>
+      </div>
+      {% if form.errors %}<div class="alert alert-danger">Invalid username or password.</div>{% endif %}
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          {{ form.username }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          {{ form.password }}
+        </div>
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right me-2"></i>Sign in</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

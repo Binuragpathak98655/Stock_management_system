@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block page_title %}Units{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <form class="d-flex gap-2" method="get">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search units..." style="width:280px">
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+  </form>
+  <a href="{% url 'products:unit_edit' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Unit</a>
+</div>
+<div class="card">
+  <table class="table table-hover mb-0">
+    <thead><tr><th>Name</th><th>Short Name</th><th>Products</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for u in items %}
+      <tr>
+        <td class="fw-semibold">{{ u.name }}</td>
+        <td><code>{{ u.short_name|default:"—" }}</code></td>
+        <td>{{ u.products.count }}</td>
+        <td class="text-end">
+          <a href="{% url 'products:unit_edit' %}?pk={{ u.pk }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+          <a href="{% url 'products:unit_delete' u.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No units.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

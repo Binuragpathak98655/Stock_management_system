@@ -1,0 +1,13 @@
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h5 class="mb-0">Range: <span class="text-primary">{{ range_label }}</span></h5>
+  <div class="d-flex gap-2">
+    <form class="d-flex gap-2" method="get">
+      <input type="date" name="start" value="{{ start }}" class="form-control">
+      <input type="date" name="end" value="{{ end }}" class="form-control">
+      {% for k, v in extra_params.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <button class="btn btn-outline-secondary"><i class="bi bi-funnel"></i></button>
+    </form>
+    <a href="{% url export_url %}" class="btn btn-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    <button class="btn btn-outline-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>PDF</button>
+  </div>
+</div>

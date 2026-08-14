@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block page_title %}{{ customer.name }}{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">Customer Information</div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6">
+            <p><strong>Company:</strong> {{ customer.company|default:"—" }}</p>
+            <p><strong>Contact person:</strong> {{ customer.contact_person|default:"—" }}</p>
+            <p><strong>Phone:</strong> {{ customer.phone }}</p>
+          </div>
+          <div class="col-md-6">
+            <p><strong>Email:</strong> {{ customer.email|default:"—" }}</p>
+            <p><strong>Address:</strong> {{ customer.address|default:"—" }}</p>
+            <p><strong>Opening balance:</strong> {{ customer.opening_balance|floatformat:2 }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">Balance Summary</div>
+      <div class="card-body">
+        <table class="table table-sm mb-0">
+          <tr><td>Total sales</td><td class="text-end">{{ customer.total_sales|floatformat:2 }}</td></tr>
+          <tr><td>Total received</td><td class="text-end text-success">{{ customer.total_received|floatformat:2 }}</td></tr>
+          <tr><td>Total returns</td><td class="text-end">{{ customer.total_returns|floatformat:2 }}</td></tr>
+          <tr class="border-top"><td class="fw-semibold">Receivables</td>
+            <td class="text-end fw-bold {% if customer.receivables > 0 %}text-danger{% endif %}">{{ customer.receivables|floatformat:2 }}</td></tr>
+        </table>
+        <a href="{% url 'customers:customer_payment' customer.pk %}" class="btn btn-primary mt-3 w-100"><i class="bi bi-cash-coin me-1"></i>Receive Payment</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">Sales History</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Invoice</th><th>Date</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Due</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for s in sales %}
+        <tr>
+          <td><a href="{% url 'sales:sale_detail' s.pk %}" class="text-decoration-none">{{ s.invoice_no }}</a></td>
+          <td>{{ s.sale_date|date:"d M Y" }}</td>
+          <td class="text-end">{{ s.grand_total|floatformat:2 }}</td>
+          <td class="text-end">{{ s.paid_amount|floatformat:2 }}</td>
+          <td class="text-end">{{ s.due_amount|floatformat:2 }}</td>
+          <td>{% include "partials/payment_badge.html" with status=s.payment_status %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">No sales yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Payments</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Date</th><th class="text-end">Amount</th><th>Method</th><th>Reference</th><th>Note</th><th>By</th></tr></thead>
+      <tbody>
+      {% for p in payments %}
+        <tr>
+          <td>{{ p.payment_date|date:"d M Y" }}</td>
+          <td class="text-end text-success">+{{ p.amount|floatformat:2 }}</td>
+          <td>{{ p.get_payment_method_display }}</td>
+          <td class="text-muted">{{ p.reference|default:"—" }}</td>
+          <td class="text-muted small">{{ p.note|default:"—" }}</td>
+          <td class="text-muted small">{{ p.created_by|default:"—" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">No payments.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

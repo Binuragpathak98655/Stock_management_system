@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">{% include "partials/field.html" with field=form.supplier %}</div>
+    <div class="col-md-3">{% include "partials/field.html" with field=form.purchase_date %}</div>
+    <div class="col-md-2">{% include "partials/field.html" with field=form.discount %}</div>
+    <div class="col-md-3">{% include "partials/field.html" with field=form.tax_rate %}</div>
+    <div class="col-md-4">{% include "partials/field.html" with field=form.paid_amount %}</div>
+    <div class="col-md-8">{% include "partials/field.html" with field=form.note %}</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span>Items</span>
+      <a href="#" id="addPurchaseRow" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Add Product</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table mb-0" id="purchaseItems">
+        <thead><tr><th>Product</th><th>Unit</th><th style="width:130px">Quantity</th><th style="width:140px">Rate</th><th class="text-end">Line Total</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-body d-flex justify-content-end">
+      <table class="table-sm" style="min-width:280px">
+        <tr><td class="pe-4">Subtotal</td><td class="text-end fw-semibold" id="purchaseSubtotal">0.00</td></tr>
+        <tr><td>Discount</td><td class="text-end" id="purchaseDiscount">0.00</td></tr>
+        <tr><td>VAT</td><td class="text-end" id="purchaseTax">0.00</td></tr>
+        <tr class="border-top"><td class="fw-bold">Grand Total</td><td class="text-end fw-bold fs-5" id="purchaseGrandTotal">0.00</td></tr>
+      </table>
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Purchase</button>
+      <a href="{% url 'purchases:purchase_list' %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+{% load static %}
+<script>window.PRODUCTS_DATA = JSON.parse('{{ products_json|safe }}');</script>
+<script src="{% static 'js/items.js' %}"></script>
+<script>document.addEventListener('DOMContentLoaded', () => initItemsForm('purchase'));</script>
+{% endblock %}

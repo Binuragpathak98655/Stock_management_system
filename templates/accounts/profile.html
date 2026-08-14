@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block page_title %}My Profile{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Account Information</div>
+      <div class="card-body">
+        <table class="table table-sm mb-0">
+          <tr><th class="w-25">Username</th><td>{{ user.username }}</td></tr>
+          <tr><th>Full name</th><td>{{ user.get_full_name|default:"—" }}</td></tr>
+          <tr><th>Email</th><td>{{ user.email|default:"—" }}</td></tr>
+          <tr><th>Phone</th><td>{{ user.phone|default:"—" }}</td></tr>
+          <tr><th>Role</th><td><span class="badge bg-info text-dark">{{ user.role_label }}</span></td></tr>
+          <tr><th>Joined</th><td>{{ user.date_joined|date:"d M Y" }}</td></tr>
+          <tr><th>Last login</th><td>{{ user.last_login|date:"d M Y H:i" }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

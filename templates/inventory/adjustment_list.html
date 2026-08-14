@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block page_title %}Stock Adjustments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <div></div>
+  <a href="{% url 'inventory:adjustment_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Adjustment</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>No</th><th>Date</th><th>Product</th><th>Type</th><th class="text-end">Quantity</th><th>Reason</th><th>By</th></tr></thead>
+      <tbody>
+      {% for a in adjustments %}
+        <tr>
+          <td><code>{{ a.adjustment_no }}</code></td>
+          <td>{{ a.created_at|date:"d M Y" }}</td>
+          <td class="fw-semibold">{{ a.product.name }}</td>
+          <td>
+            {% if a.adjustment_type == 'ADJUSTMENT_IN' %}<span class="badge bg-success">In</span>
+            {% elif a.adjustment_type == 'ADJUSTMENT_OUT' %}<span class="badge bg-danger">Out</span>
+            {% else %}<span class="badge bg-dark">Damaged</span>{% endif %}
+          </td>
+          <td class="text-end">{{ a.quantity|floatformat:2 }}</td>
+          <td>{{ a.reason }}</td>
+          <td class="text-muted small">{{ a.created_by|default:"—" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No adjustments.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

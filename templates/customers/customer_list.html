@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block page_title %}Customers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <form class="d-flex gap-2" method="get">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search name/company/phone..." style="width:300px">
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+  </form>
+  <a href="{% url 'customers:customer_create' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Add Customer</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Customer</th><th>Contact</th><th>Phone</th><th class="text-end">Total Sales</th><th class="text-end">Received</th><th class="text-end">Receivable</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for c in customers %}
+        <tr>
+          <td class="fw-semibold"><a href="{% url 'customers:customer_detail' c.pk %}" class="text-decoration-none">{{ c.name }}</a></td>
+          <td class="text-muted">{{ c.contact_person|default:"—" }}</td>
+          <td>{{ c.phone }}</td>
+          <td class="text-end">{{ c.total_sales|floatformat:2 }}</td>
+          <td class="text-end">{{ c.total_received|floatformat:2 }}</td>
+          <td class="text-end">
+            {% if c.receivables > 0 %}<span class="text-danger fw-semibold">{{ c.receivables|floatformat:2 }}</span>
+            {% else %}<span class="text-success">{{ c.receivables|floatformat:2 }}</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'customers:customer_edit' c.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+            {% if user.can_manage_inventory %}
+            <a href="{% url 'customers:customer_delete' c.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No customers found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

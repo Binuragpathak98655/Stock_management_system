@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block page_title %}Products{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
+  <form class="d-flex gap-2 flex-wrap" method="get">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search name/SKU..." style="width:220px">
+    <select name="category" class="form-select" style="width:170px">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <select name="status" class="form-select" style="width:150px">
+      <option value="">All stock</option>
+      <option value="low" {% if status == 'low' %}selected{% endif %}>Low stock</option>
+      <option value="out" {% if status == 'out' %}selected{% endif %}>Out of stock</option>
+    </select>
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+    <a href="{% url 'products:product_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+  </form>
+  <a href="{% url 'products:product_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Product</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>Product</th><th>SKU</th><th>Category</th><th>Brand</th><th class="text-end">Purchase Price</th><th class="text-end">Selling Price</th><th class="text-end">Stock</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+      {% for p in products %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if p.image %}<img src="{{ p.image.url }}" width="36" height="36" class="rounded object-fit-cover">{% else %}<span class="badge bg-secondary-subtle"><i class="bi bi-box"></i></span>{% endif %}
+              <div>
+                <div class="fw-semibold">{{ p.name }}</div>
+                <small class="text-muted">{{ p.unit.short_name|default:p.unit.name }}</small>
+              </div>
+            </div>
+          </td>
+          <td><code>{{ p.sku }}</code></td>
+          <td>{{ p.category.name }}</td>
+          <td>{{ p.brand.name|default:"—" }}</td>
+          <td class="text-end">{{ p.purchase_price|floatformat:2 }}</td>
+          <td class="text-end">{{ p.selling_price|floatformat:2 }}</td>
+          <td class="text-end">
+            {% if p.current_stock <= 0 %}<span class="badge bg-danger">Out of stock</span>
+            {% elif p.current_stock <= p.min_stock %}<span class="badge bg-warning text-dark">{{ p.current_stock|floatformat:2 }} (low)</span>
+            {% else %}<span class="text-success fw-semibold">{{ p.current_stock|floatformat:2 }}</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'products:product_edit' p.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+            {% if user.can_manage_inventory %}
+            <a href="{% url 'products:product_delete' p.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No products found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

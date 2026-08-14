@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block page_title %}Stock Levels{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
+  <form class="d-flex gap-2" method="get">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search..." style="width:240px">
+    <select name="status" class="form-select" style="width:160px">
+      <option value="">All</option>
+      <option value="low" {% if status == 'low' %}selected{% endif %}>Low stock</option>
+      <option value="out" {% if status == 'out' %}selected{% endif %}>Out of stock</option>
+    </select>
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+  </form>
+  <div class="d-flex gap-2">
+    <a href="{% url 'inventory:adjustment_create' %}" class="btn btn-primary"><i class="bi bi-sliders me-1"></i>Adjustment</a>
+    <a href="{% url 'inventory:transfer_create' %}" class="btn btn-outline-primary"><i class="bi bi-arrow-left-right me-1"></i>Transfer</a>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Unit</th><th class="text-end">Current Stock</th><th class="text-end">Min Level</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="fw-semibold">{{ r.product.name }}</td>
+          <td><code>{{ r.product.sku }}</code></td>
+          <td>{{ r.product.category.name }}</td>
+          <td>{{ r.product.unit.short_name|default:r.product.unit.name }}</td>
+          <td class="text-end fw-semibold">{{ r.stock|floatformat:2 }}</td>
+          <td class="text-end">{{ r.min_stock|floatformat:2 }}</td>
+          <td>
+            {% if r.status == 'out' %}<span class="badge bg-danger">Out of stock</span>
+            {% elif r.status == 'low' %}<span class="badge bg-warning text-dark">Low stock</span>
+            {% else %}<span class="badge bg-success">OK</span>{% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No products found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

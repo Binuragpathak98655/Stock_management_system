@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ sale.invoice_no }} — Sale Invoice{% endblock %}
+{% block content %}
+<div class="no-print d-flex justify-content-between mb-3">
+  <a href="{% url 'sales:sale_detail' sale.pk %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print / PDF</button>
+</div>
+
+<div class="invoice-sheet">
+  <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
+    <div>
+      <h3 class="mb-0">StockSys</h3>
+      <small class="text-muted">Stock Management System</small>
+    </div>
+    <div class="text-end">
+      <h5 class="mb-1">Sales Invoice</h5>
+      <div class="fw-semibold fs-5">{{ sale.invoice_no }}</div>
+      <small class="text-muted">{{ sale.sale_date|date:"d M Y" }}</small>
+    </div>
+  </div>
+
+  <div class="row mb-4">
+    <div class="col-6">
+      <strong>Bill To</strong><br>
+      {{ sale.customer.name }}<br>
+      <small>{{ sale.customer.company|default:"" }}<br>
+      {{ sale.customer.phone }}<br>
+      {{ sale.customer.address|default:"" }}</small>
+    </div>
+    <div class="col-6 text-end">
+      <strong>Status:</strong>
+      {% include "partials/payment_badge.html" with status=sale.payment_status %}
+    </div>
+  </div>
+
+  <table class="table table-bordered">
+    <thead class="table-light">
+      <tr><th>#</th><th>Product</th><th class="text-center">Qty</th><th class="text-end">Rate</th><th class="text-end">Total</th></tr>
+    </thead>
+    <tbody>
+    {% for item in sale.items.all %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ item.product.name }} <small class="text-muted">({{ item.product.sku }})</small></td>
+        <td class="text-center">{{ item.quantity|floatformat:2 }}</td>
+        <td class="text-end">{{ item.unit_price|floatformat:2 }}</td>
+        <td class="text-end">{{ item.line_total|floatformat:2 }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="d-flex justify-content-end">
+    <table style="min-width:260px">
+      <tr><td class="py-1 pe-4">Subtotal</td><td class="text-end">{{ sale.subtotal|floatformat:2 }}</td></tr>
+      <tr><td class="py-1">Discount</td><td class="text-end">-{{ sale.discount|floatformat:2 }}</td></tr>
+      <tr><td class="py-1">VAT ({{ sale.tax_rate|floatformat:2 }}%)</td><td class="text-end">{{ sale.tax|floatformat:2 }}</td></tr>
+      <tr class="border-top"><td class="py-1 fw-bold fs-5">Grand Total</td><td class="text-end fw-bold fs-5">{{ sale.grand_total|floatformat:2 }}</td></tr>
+      <tr><td class="py-1">Paid</td><td class="text-end text-success">{{ sale.paid_amount|floatformat:2 }}</td></tr>
+      <tr><td class="py-1 fw-semibold">Due</td><td class="text-end fw-semibold">{{ sale.due_amount|floatformat:2 }}</td></tr>
+    </table>
+  </div>
+
+  {% if sale.note %}<p class="mt-4 mb-0 text-muted"><strong>Note:</strong> {{ sale.note }}</p>{% endif %}
+  <div class="mt-5 d-flex justify-content-between">
+    <div><small>Prepared by: {{ sale.created_by|default:"—" }}</small></div>
+    <div><small>Customer signature</small></div>
+  </div>
+</div>
+{% endblock %}

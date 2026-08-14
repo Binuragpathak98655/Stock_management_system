@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block page_title %}VAT / Tax Report{% endblock %}
+{% block content %}
+{% include "reports/partials/filter_bar.html" with export_url="reports:vat_report_excel" %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card"><div class="card-body py-2"><small class="text-muted">Output VAT (sales)</small><div class="fs-5 fw-bold text-danger">{{ sales_vat|floatformat:2 }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body py-2"><small class="text-muted">Input VAT (purchases)</small><div class="fs-5 fw-bold text-success">{{ purchase_vat|floatformat:2 }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body py-2"><small class="text-muted">Net VAT payable</small><div class="fs-5 fw-bold {% if net > 0 %}text-danger{% else %}text-success{% endif %}">{{ net|floatformat:2 }}</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Sales VAT</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Invoice</th><th>Date</th><th class="text-end">Amount</th><th class="text-end">VAT</th></tr></thead>
+          <tbody>
+          {% for s in sales %}<tr><td>{{ s.invoice_no }}</td><td>{{ s.sale_date|date:"d M Y" }}</td><td class="text-end">{{ s.grand_total|floatformat:2 }}</td><td class="text-end">{{ s.tax|floatformat:2 }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No sales.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Purchase VAT</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Invoice</th><th>Date</th><th class="text-end">Amount</th><th class="text-end">VAT</th></tr></thead>
+          <tbody>
+          {% for p in purchases %}<tr><td>{{ p.invoice_no }}</td><td>{{ p.purchase_date|date:"d M Y" }}</td><td class="text-end">{{ p.grand_total|floatformat:2 }}</td><td class="text-end">{{ p.tax|floatformat:2 }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No purchases.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

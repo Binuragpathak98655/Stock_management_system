@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block page_title %}Suppliers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <form class="d-flex gap-2" method="get">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search name/company/phone..." style="width:300px">
+    <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+  </form>
+  <a href="{% url 'suppliers:supplier_create' %}" class="btn btn-primary"><i class="bi bi-truck me-1"></i>Add Supplier</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th class="text-end">Total Purchases</th><th class="text-end">Paid</th><th class="text-end">Outstanding</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for s in suppliers %}
+        <tr>
+          <td class="fw-semibold"><a href="{% url 'suppliers:supplier_detail' s.pk %}" class="text-decoration-none">{{ s.name }}</a></td>
+          <td class="text-muted">{{ s.contact_person|default:"—" }}</td>
+          <td>{{ s.phone }}</td>
+          <td class="text-end">{{ s.total_purchases|floatformat:2 }}</td>
+          <td class="text-end">{{ s.total_paid|floatformat:2 }}</td>
+          <td class="text-end">
+            {% if s.outstanding_balance > 0 %}<span class="text-danger fw-semibold">{{ s.outstanding_balance|floatformat:2 }}</span>
+            {% else %}<span class="text-success">{{ s.outstanding_balance|floatformat:2 }}</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'suppliers:supplier_edit' s.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+            {% if user.can_manage_inventory %}
+            <a href="{% url 'suppliers:supplier_delete' s.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No suppliers found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

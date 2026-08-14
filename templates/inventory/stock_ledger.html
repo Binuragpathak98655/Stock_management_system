@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block page_title %}Stock Ledger{% endblock %}
+{% block content %}
+<form class="d-flex gap-2 mb-3" method="get">
+  <select name="product" class="form-select" style="width:320px">
+    <option value="">All products</option>
+    {% for p in products %}<option value="{{ p.pk }}" {% if product_id == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-outline-secondary">Filter</button>
+  <a href="{% url 'inventory:stock_ledger' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></a>
+</form>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>Date</th><th>Product</th><th>Type</th><th class="text-end">Qty</th><th class="text-end">Unit Cost</th><th class="text-end">Running Balance</th><th>Reference</th><th>By</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="text-nowrap">{{ r.entry.created_at|date:"d M Y H:i" }}</td>
+          <td class="fw-semibold">{{ r.entry.product.name }}</td>
+          <td>
+            {% if r.entry.transaction_type in r.entry.POSITIVE_TYPES %}<span class="badge bg-success">{{ r.entry.get_transaction_type_display }}</span>
+            {% elif r.entry.transaction_type in r.entry.NEGATIVE_TYPES %}<span class="badge bg-danger">{{ r.entry.get_transaction_type_display }}</span>
+            {% else %}<span class="badge bg-secondary">{{ r.entry.get_transaction_type_display }}</span>{% endif %}
+          </td>
+          <td class="text-end {% if r.entry.transaction_type in r.entry.POSITIVE_TYPES %}text-success{% elif r.entry.transaction_type in r.entry.NEGATIVE_TYPES %}text-danger{% endif %}">{{ r.entry.signed_quantity|floatformat:2 }}</td>
+          <td class="text-end">{{ r.entry.unit_cost|floatformat:2 }}</td>
+          <td class="text-end fw-semibold">{{ r.balance|floatformat:2 }}</td>
+          <td class="text-muted small">{{ r.entry.note }}</td>
+          <td class="text-muted small">{{ r.entry.created_by|default:"—" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No transactions.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

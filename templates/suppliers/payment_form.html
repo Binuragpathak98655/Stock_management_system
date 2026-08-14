@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px">
+  <div class="card-header">Current outstanding: <strong>{{ current_balance|floatformat:2 }}</strong></div>
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% include "partials/form.html" %}
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">Save Payment</button>
+        <a href="{% url 'suppliers:supplier_detail' supplier.pk %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

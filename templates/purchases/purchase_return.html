@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block page_title %}Purchase Return — {{ purchase.invoice_no }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header text-warning-emphasis">Return stock to supplier (stock will decrease)</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% include "partials/form.html" %}
+          <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-warning">Record Return</button>
+            <a href="{% url 'purchases:purchase_detail' purchase.pk %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

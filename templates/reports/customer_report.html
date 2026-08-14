@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block page_title %}Customer Report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <div class="d-flex gap-2">
+    <a href="{% url 'reports:customer_report_excel' %}" class="btn btn-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    <button class="btn btn-outline-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>PDF</button>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Customer</th><th>Contact</th><th>Phone</th><th class="text-end">Sales</th><th class="text-end">Received</th><th class="text-end">Returns</th><th class="text-end">Receivable</th></tr></thead>
+      <tbody>
+      {% for c in customers %}
+        <tr>
+          <td class="fw-semibold">{{ c.name }}</td>
+          <td>{{ c.contact_person|default:"—" }}</td>
+          <td>{{ c.phone }}</td>
+          <td class="text-end">{{ c.total_sales|floatformat:2 }}</td>
+          <td class="text-end">{{ c.total_received|floatformat:2 }}</td>
+          <td class="text-end">{{ c.total_returns|floatformat:2 }}</td>
+          <td class="text-end fw-semibold {% if c.receivables > 0 %}text-danger{% endif %}">{{ c.receivables|floatformat:2 }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No customers.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

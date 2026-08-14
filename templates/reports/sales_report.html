@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block page_title %}Sales Report{% endblock %}
+{% block content %}
+{% include "reports/partials/filter_bar.html" with export_url="reports:sales_report_excel" %}
+{% with count=count total=total %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card"><div class="card-body py-2"><small class="text-muted">Invoices</small><div class="fs-5 fw-bold">{{ count }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body py-2"><small class="text-muted">Total Sales</small><div class="fs-5 fw-bold text-success">{{ total|floatformat:2 }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body py-2"><small class="text-muted">Received</small><div class="fs-5 fw-bold">{{ paid|floatformat:2 }}</div></div></div></div>
+</div>
+{% endwith %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="text-end">Subtotal</th><th class="text-end">Discount</th><th class="text-end">VAT</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Due</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for s in sales %}
+        <tr>
+          <td>{{ s.invoice_no }}</td>
+          <td>{{ s.sale_date|date:"d M Y" }}</td>
+          <td>{{ s.customer.name }}</td>
+          <td class="text-end">{{ s.subtotal|floatformat:2 }}</td>
+          <td class="text-end">{{ s.discount|floatformat:2 }}</td>
+          <td class="text-end">{{ s.tax|floatformat:2 }}</td>
+          <td class="text-end fw-semibold">{{ s.grand_total|floatformat:2 }}</td>
+          <td class="text-end">{{ s.paid_amount|floatformat:2 }}</td>
+          <td class="text-end">{{ s.due_amount|floatformat:2 }}</td>
+          <td>{% include "partials/payment_badge.html" with status=s.payment_status %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="10" class="text-center text-muted py-4">No sales in this range.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

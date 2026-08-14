@@ -1,0 +1,177 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Stock Management{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <div class="app-wrapper">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <i class="bi bi-box-seam-fill me-2"></i>StockSys
+      </div>
+      <nav class="sidebar-nav">
+        <a href="{% url 'dashboard' %}" class="nav-item {% if active_menu == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+        </a>
+
+        <div class="nav-group">Sales</div>
+        {% if user.can_manage_sales or user.role == 'MANAGER' %}
+        <a href="{% url 'sales:sale_list' %}" class="nav-item {% if active_menu == 'sales' %}active{% endif %}">
+          <i class="bi bi-cart-check"></i><span>Sales</span>
+        </a>
+        {% endif %}
+        <a href="{% url 'customers:customer_list' %}" class="nav-item {% if active_menu == 'customers' %}active{% endif %}">
+          <i class="bi bi-people"></i><span>Customers</span>
+        </a>
+
+        <div class="nav-group">Purchases</div>
+        {% if user.can_manage_purchases %}
+        <a href="{% url 'purchases:purchase_list' %}" class="nav-item {% if active_menu == 'purchases' %}active{% endif %}">
+          <i class="bi bi-cart-plus"></i><span>Purchases</span>
+        </a>
+        {% endif %}
+        <a href="{% url 'suppliers:supplier_list' %}" class="nav-item {% if active_menu == 'suppliers' %}active{% endif %}">
+          <i class="bi bi-truck"></i><span>Suppliers</span>
+        </a>
+
+        <div class="nav-group">Products & Stock</div>
+        <a href="{% url 'products:product_list' %}" class="nav-item {% if active_menu == 'products' %}active{% endif %}">
+          <i class="bi bi-boxes"></i><span>Products</span>
+        </a>
+        <a href="{% url 'inventory:stock_list' %}" class="nav-item {% if active_menu == 'stock' %}active{% endif %}">
+          <i class="bi bi-clipboard-data"></i><span>Stock</span>
+        </a>
+        <a href="{% url 'inventory:stock_ledger' %}" class="nav-item {% if active_menu == 'ledger' %}active{% endif %}">
+          <i class="bi bi-journal-text"></i><span>Stock Ledger</span>
+        </a>
+        {% if user.can_manage_inventory %}
+        <a href="{% url 'inventory:adjustment_list' %}" class="nav-item {% if active_menu == 'adjustments' %}active{% endif %}">
+          <i class="bi bi-sliders"></i><span>Adjustments</span>
+        </a>
+        <a href="{% url 'inventory:transfer_list' %}" class="nav-item {% if active_menu == 'transfers' %}active{% endif %}">
+          <i class="bi bi-arrow-left-right"></i><span>Transfers</span>
+        </a>
+        <a href="{% url 'inventory:warehouse_list' %}" class="nav-item {% if active_menu == 'warehouses' %}active{% endif %}">
+          <i class="bi bi-buildings"></i><span>Warehouses</span>
+        </a>
+        {% endif %}
+
+        {% if user.can_manage_payments %}
+        <div class="nav-group">Payments</div>
+        <a href="{% url 'payments:expense_list' %}" class="nav-item {% if active_menu == 'expenses' %}active{% endif %}">
+          <i class="bi bi-receipt"></i><span>Expenses</span>
+        </a>
+        {% endif %}
+
+        {% if user.can_view_reports %}
+        <div class="nav-group">Reports</div>
+        <a href="{% url 'reports:sales_report' %}" class="nav-item {% if active_menu == 'rep_sales' %}active{% endif %}">
+          <i class="bi bi-graph-up"></i><span>Sales Report</span>
+        </a>
+        <a href="{% url 'reports:monthly_sales' %}" class="nav-item {% if active_menu == 'rep_monthly' %}active{% endif %}">
+          <i class="bi bi-calendar3"></i><span>Monthly Sales</span>
+        </a>
+        <a href="{% url 'reports:purchase_report' %}" class="nav-item {% if active_menu == 'rep_purchases' %}active{% endif %}">
+          <i class="bi bi-graph-down"></i><span>Purchase Report</span>
+        </a>
+        <a href="{% url 'reports:stock_report' %}" class="nav-item {% if active_menu == 'rep_stock' %}active{% endif %}">
+          <i class="bi bi-box-seam"></i><span>Stock Report</span>
+        </a>
+        <a href="{% url 'reports:product_sales' %}" class="nav-item {% if active_menu == 'rep_product' %}active{% endif %}">
+          <i class="bi bi-basket"></i><span>Product-wise Sales</span>
+        </a>
+        <a href="{% url 'reports:profit_report' %}" class="nav-item {% if active_menu == 'rep_profit' %}active{% endif %}">
+          <i class="bi bi-piggy-bank"></i><span>Profit / Loss</span>
+        </a>
+        <a href="{% url 'reports:vat_report' %}" class="nav-item {% if active_menu == 'rep_vat' %}active{% endif %}">
+          <i class="bi bi-percent"></i><span>VAT / Tax</span>
+        </a>
+        <a href="{% url 'reports:supplier_report' %}" class="nav-item {% if active_menu == 'rep_suppliers' %}active{% endif %}">
+          <i class="bi bi-truck"></i><span>Supplier Report</span>
+        </a>
+        <a href="{% url 'reports:customer_report' %}" class="nav-item {% if active_menu == 'rep_customers' %}active{% endif %}">
+          <i class="bi bi-people"></i><span>Customer Report</span>
+        </a>
+        <a href="{% url 'reports:stock_valuation' %}" class="nav-item {% if active_menu == 'rep_valuation' %}active{% endif %}">
+          <i class="bi bi-currency-dollar"></i><span>Stock Valuation</span>
+        </a>
+        {% endif %}
+
+        {% if user.can_manage_users %}
+        <div class="nav-group">Administration</div>
+        <a href="{% url 'accounts:user_list' %}" class="nav-item {% if active_menu == 'users' %}active{% endif %}">
+          <i class="bi bi-person-gear"></i><span>Users</span>
+        </a>
+        {% endif %}
+
+        <div class="nav-group">Master Data</div>
+        <a href="{% url 'products:category_list' %}" class="nav-item {% if active_menu == 'categories' %}active{% endif %}">
+          <i class="bi bi-tags"></i><span>Categories</span>
+        </a>
+        <a href="{% url 'products:unit_list' %}" class="nav-item {% if active_menu == 'units' %}active{% endif %}">
+          <i class="bi bi-rulers"></i><span>Units</span>
+        </a>
+        <a href="{% url 'products:brand_list' %}" class="nav-item {% if active_menu == 'brands' %}active{% endif %}">
+          <i class="bi bi-shop"></i><span>Brands</span>
+        </a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="btn btn-light d-lg-none" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+        <div class="topbar-user dropdown">
+          <a href="#" class="d-flex align-items-center text-decoration-none text-dark dropdown-toggle" data-bs-toggle="dropdown">
+            <span class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+            <span class="ms-2 d-none d-md-inline">
+              <strong>{{ user.get_full_name|default:user.username }}</strong><br>
+              <small class="text-muted">{{ user.role_label }}</small>
+            </span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>Profile</a></li>
+            {% if user.is_staff or user.is_superuser %}
+            <li><a class="dropdown-item" href="/admin/"><i class="bi bi-gear me-2"></i>Admin</a></li>
+            {% endif %}
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+          </ul>
+        </div>
+      </header>
+
+      {% if messages %}
+      <div class="container-fluid mt-3 px-4">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="content">
+        {% block content %}{% endblock %}
+      </div>
+
+      <footer class="text-center text-muted small py-3">
+        StockSys &copy; {% now "Y" %} — Stock Management System
+      </footer>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% block extra_js %}{% endblock %}
+  <script>
+    document.getElementById('sidebarToggle')?.addEventListener('click', function () {
+      document.querySelector('.sidebar').classList.toggle('open');
+    });
+  </script>
+</body>
+</html>

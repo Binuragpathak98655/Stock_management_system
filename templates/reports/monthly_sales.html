@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block page_title %}Monthly Sales{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <form class="d-flex gap-2" method="get">
+    <input type="number" name="year" value="{{ year }}" class="form-control" style="width:120px" min="2000" max="2100">
+    <button class="btn btn-outline-secondary"><i class="bi bi-funnel"></i></button>
+  </form>
+  <a href="{% url 'reports:monthly_sales_excel' %}?year={{ year }}" class="btn btn-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Month</th><th class="text-end">Invoices</th><th class="text-end">Total Sales</th></tr></thead>
+      <tbody>
+      {% for m in monthly %}
+        <tr>
+          <td class="fw-semibold">{{ m.month }}</td>
+          <td class="text-end">{{ m.count }}</td>
+          <td class="text-end">{{ m.total|floatformat:2 }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
