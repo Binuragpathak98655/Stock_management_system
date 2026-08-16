@@ -312,7 +312,7 @@ def post_voucher(voucher, created_by=None, validate_financial_year=True):
     from .models import Voucher
 
     with transaction.atomic():
-        voucher = Voucher.objects.select_for_update().get(pk=voucher.pk)
+        voucher = Voucher.objects.select_for_update(of=("self",)).get(pk=voucher.pk)
         if voucher.status != Voucher.DRAFT:
             raise ValueError(f"Voucher {voucher.voucher_number} is {voucher.get_status_display()}; only drafts can be posted.")
         validate_voucher(voucher)
@@ -338,7 +338,7 @@ def cancel_voucher(voucher, created_by=None):
     from .models import Voucher
 
     with transaction.atomic():
-        voucher = Voucher.objects.select_for_update().get(pk=voucher.pk)
+        voucher = Voucher.objects.select_for_update(of=("self",)).get(pk=voucher.pk)
         if voucher.status != Voucher.POSTED:
             raise ValueError(f"Voucher {voucher.voucher_number} is {voucher.get_status_display()}; only posted vouchers can be cancelled.")
         voucher.status = Voucher.CANCELLED

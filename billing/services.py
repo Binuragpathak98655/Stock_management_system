@@ -298,7 +298,7 @@ def next_document_number(
 
     with transaction.atomic():
         seq = (
-            DocumentSequence.objects.select_for_update()
+            DocumentSequence.objects.select_for_update(of=("self",))
             .filter(company=company, financial_year=financial_year, document_type=document_type)
             .first()
         )
