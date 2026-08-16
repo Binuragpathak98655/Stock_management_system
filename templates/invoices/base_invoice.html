@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load billing_filters %}
+{% block content %}
+{% load billing_filters %}
+<div class="no-print d-flex justify-content-between mb-3">
+  <a href="{{ back_url }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print / PDF</button>
+</div>
+
+{% with company=active_company|default:None %}
+<div class="invoice-sheet tax-invoice">
+  <div class="text-center border-bottom pb-2 mb-2">
+    <div class="invoice-title">
+      {% if company and company.is_vat_registered %}&lt;&lt; TAX INVOICE &gt;&gt;{% else %}INVOICE{% endif %}
+    </div>
+    <h4 class="mb-0 fw-bold">{{ company.name|default:"Stock Management System" }}</h4>
+    <div class="small">{{ company.address|default:"" }}</div>
+    <div class="small">
+      {% if company.pan_vat %}PAN : {{ company.pan_vat }}{% endif %}
+      {% if company.phone %} &nbsp; Tel : {{ company.phone }}{% endif %}
+      {% if company.email %} &nbsp; {{ company.email }}{% endif %}
+    </div>
+  </div>
+
+  <div class="row mb-2">
+    <div class="col-6">
+      {% block party_details %}{% endblock %}
+    </div>
+    <div class="col-6 text-end">
+      {% block invoice_info %}{% endblock %}
+    </div>
+  </div>
+
+  {% block item_table %}{% endblock %}
+
+  <div class="row mt-2">
+    <div class="col-6">
+      {% block invoice_left_footer %}{% endblock %}
+      {% block invoice_terms %}{% endblock %}
+    </div>
+    <div class="col-6">
+      <table class="table table-sm invoice-totals mb-0">
+        {% block totals_rows %}{% endblock %}
+        <tr class="grand-total">
+          <td class="fw-bold">Grand Total:</td>
+          <td class="text-end fw-bold">Rs. {% block grand_total %}{{ bill.grand_total|billing_number_format }}{% endblock %}</td>
+        </tr>
+      </table>
+      {% block totals_extra %}{% endblock %}
+    </div>
+  </div>
+
+  {% block amount_in_words %}{% endblock %}
+
+  <div class="row mt-3 pt-2 border-top">
+    <div class="col-5">
+      <div class="small mb-1">Receiver's Signature</div>
+      <div class="signature-space">&nbsp;</div>
+    </div>
+    <div class="col-7 text-end">
+      <div class="small mb-1">For {{ company.name|default:"" }}</div>
+      {% if company and company.signature_image %}<img src="{{ company.signature_image.url }}" class="signature-img" alt="Signature">{% else %}<div class="signature-space">&nbsp;</div>{% endif %}
+      <div class="small fw-semibold">{{ company.authorized_signatory_name|default:"Authorised Signatory" }}</div>
+      <div class="small">{{ company.authorized_signatory_designation|default:"" }}</div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+
+<style>
+  .tax-invoice { font-size: 13px; color: #000; }
+  .tax-invoice .invoice-title { font-size: 17px; font-weight: 800; letter-spacing: 1px; }
+  .tax-invoice table.items th { background: #eee; border: 1px solid #000; text-align: center; }
+  .tax-invoice table.items td { border: 1px solid #000; padding: 2px 4px; vertical-align: middle; }
+  .tax-invoice .invoice-totals td { border: none; padding: 1px 4px; }
+  .tax-invoice .grand-total { border-top: 1px solid #000; }
+  .tax-invoice .signature-space { height: 45px; }
+  .tax-invoice .signature-img { height: 45px; }
+  @media print {
+    .tax-invoice { font-size: 11px; }
+    .tax-invoice table.items th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+{% endblock %}
+{% block extra_js %}
+{% load static %}
+<script>window.addEventListener('keydown', function (e) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); window.print(); }
+});</script>
+{% endblock %}

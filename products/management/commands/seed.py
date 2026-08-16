@@ -13,9 +13,9 @@ from customers.models import Customer
 from inventory.models import StockTransaction, Warehouse
 from products.models import Brand, Category, Product, Unit
 from purchases.models import Purchase
-from purchases.services import create_purchase
+from purchases.services import create_purchase, post_purchase
 from sales.models import Sale
-from sales.services import create_sale
+from sales.services import create_sale, post_sale
 from suppliers.models import Supplier
 
 
@@ -26,15 +26,15 @@ class Command(BaseCommand):
         User = get_user_model()
 
         if not User.objects.filter(username="admin").exists():
-            User.objects.create_superuser("admin", "admin@example.com", "admin123", role=User.Role.ADMIN)
+            User.objects.create_superuser("admin", "admin@example.com", "admin123", role="ADMIN")
             self.stdout.write("-> created superuser admin/admin123")
         else:
             self.stdout.write("-> admin exists, skipped")
 
         for username, password, role, first in [
-            ("manager", "manager123", User.Role.MANAGER, "Manager"),
-            ("accountant", "accountant123", User.Role.ACCOUNTANT, "Accountant"),
-            ("staff", "staff123", User.Role.STAFF, "Staff"),
+            ("manager", "manager123", "MANAGER", "Manager"),
+            ("accountant", "accountant123", "ACCOUNTANT", "Accountant"),
+            ("staff", "staff123", "STAFF", "Staff"),
         ]:
             if not User.objects.filter(username=username).exists():
                 User.objects.create_user(username, password=password, role=role, first_name=first)
@@ -113,7 +113,7 @@ class Command(BaseCommand):
         rice = Product.objects.get(sku="GRC-001")
 
         if not Purchase.objects.exists():
-            create_purchase(
+            purchase = create_purchase(
                 None,
                 supplier,
                 date.today(),
@@ -122,15 +122,16 @@ class Command(BaseCommand):
                     {"product": mouse, "quantity": Decimal("30"), "unit_price": Decimal("520")},
                     {"product": rice, "quantity": Decimal("100"), "unit_price": Decimal("310")},
                 ],
-                discount=Decimal("100"),
+                discount=100,
                 tax_rate=Decimal("5"),
-                paid_amount=Decimal("10000"),
+                paid_amount=10000,
                 note="Demo data",
             )
-            self.stdout.write("-> demo purchase created")
+            post_purchase(purchase)
+            self.stdout.write("-> demo purchase posted")
 
         if not Sale.objects.exists():
-            create_sale(
+            sale = create_sale(
                 None,
                 customer,
                 date.today(),
@@ -139,12 +140,14 @@ class Command(BaseCommand):
                     {"product": mouse, "quantity": Decimal("10"), "unit_price": Decimal("720")},
                     {"product": rice, "quantity": Decimal("20"), "unit_price": Decimal("370")},
                 ],
-                discount=Decimal("0"),
+                sale_type=Sale.SaleType.CREDIT,
+                discount=0,
                 tax_rate=Decimal("5"),
-                paid_amount=Decimal("8000"),
+                paid_amount=8000,
                 note="Demo data",
             )
-            self.stdout.write("-> demo sale created")
+            post_sale(sale)
+            self.stdout.write("-> demo sale posted")
 
         self.stdout.write(self.style.SUCCESS("Seed complete."))
         self.stdout.write("Login: admin/admin123")

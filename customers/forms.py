@@ -16,7 +16,33 @@ class BootstrapMixin:
 class CustomerForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Customer
-        fields = ["name", "company", "contact_person", "phone", "email", "address", "opening_balance", "is_active"]
+        fields = [
+            "name",
+            "customer_type",
+            "business_name",
+            "contact_person",
+            "phone",
+            "mobile",
+            "email",
+            "address",
+            "pan_vat_number",
+            "opening_balance",
+            "credit_limit",
+            "notes",
+            "is_active",
+        ]
+
+    def clean_opening_balance(self):
+        value = self.cleaned_data["opening_balance"]
+        if value < 0:
+            raise forms.ValidationError("Opening balance cannot be negative.")
+        return value
+
+    def clean_credit_limit(self):
+        value = self.cleaned_data["credit_limit"]
+        if value < 0:
+            raise forms.ValidationError("Credit limit cannot be negative.")
+        return value
 
 
 class CustomerPaymentForm(BootstrapMixin, forms.ModelForm):

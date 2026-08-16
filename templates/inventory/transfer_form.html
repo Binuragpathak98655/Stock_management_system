@@ -5,8 +5,14 @@
   <div class="card-body">
     <form method="post" novalidate>
       <div class="row">
-        <div class="col-md-6">{% include "partials/field.html" with field=form.from_warehouse %}</div>
-        <div class="col-md-6">{% include "partials/field.html" with field=form.to_warehouse %}</div>
+        <div class="col-md-4">{% include "partials/field.html" with field=form.from_warehouse %}</div>
+        <div class="col-md-4">{% include "partials/field.html" with field=form.to_warehouse %}</div>
+        <div class="col-md-4">
+          <label class="form-label" for="transferBsDate">Transaction Date (Miti)</label>
+          <input type="text" class="form-control" id="transferBsDate" name="transfer_date_bs" placeholder="2083/03/21" autocomplete="off">
+          {{ form.transfer_date.as_hidden }}
+          {% for error in form.transfer_date.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
         <div class="col-md-12">{% include "partials/field.html" with field=form.note %}</div>
       </div>
       {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
@@ -33,6 +39,24 @@
 {% endblock %}
 {% block extra_js %}
 {% load static %}
-<script>window.PRODUCTS_DATA = JSON.parse('{{ products_json|safe }}');</script>
+{{ products_json|json_script:"products-data" }}
+<script>window.PRODUCTS_DATA = JSON.parse(document.getElementById('products-data').textContent);</script>
+<script>
+(function () {
+  const bsInput = document.getElementById('transferBsDate');
+  const dateInput = document.querySelector('input[name="transfer_date"]');
+  const conv = (param, value) => fetch(`/billing/convert-date/?${param}=${encodeURIComponent(value)}`)
+    .then(r => r.json()).then(d => d).catch(() => null);
+  const bsToAd = () => conv('bs', bsInput.value).then(d => { if (d && d.ad) dateInput.value = d.ad; });
+  const adToBs = () => conv('date', dateInput.value).then(d => { if (d && d.bs) bsInput.value = d.bs; });
+  bsInput.addEventListener('blur', bsToAd);
+  if (dateInput.value) { adToBs(); }
+  else {
+    const t = new Date();
+    const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    fetch(`/billing/convert-date/?date=${today}`).then(r => r.json()).then(d => { if (d && d.bs) bsInput.value = d.bs; });
+  }
+})();
+</script>
 <script src="{% static 'js/transfer.js' %}"></script>
 {% endblock %}

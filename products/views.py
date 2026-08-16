@@ -9,13 +9,17 @@ from .forms import BrandForm, CategoryForm, ProductForm, UnitForm
 from .models import Brand, Category, Product, Unit
 
 
+def _scoped(request, qs):
+    return qs.filter(company=request.active_company) if request.active_company else qs
+
+
 @login_required
 def product_list(request):
     q = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
     status = request.GET.get("status", "")
 
-    products = Product.objects.select_related("category", "brand", "unit")
+    products = _scoped(request, Product.objects.select_related("category", "brand", "unit"))
     if q:
         products = products.filter(name__icontains=q) | products.filter(sku__icontains=q)
     if category:
@@ -30,7 +34,7 @@ def product_list(request):
         "products/product_list.html",
         {
             "products": products,
-            "categories": Category.objects.all(),
+            "categories": _scoped(request, Category.objects.all()),
             "q": q,
             "category": category,
             "status": status,
@@ -44,9 +48,11 @@ def product_create(request):
     if request.method == "POST":
         form = ProductForm(request.POST, request.FILES)
         if form.is_valid():
+            if request.active_company:
+                form.instance.company = request.active_company
             product = form.save()
             if product.opening_stock > 0:
-                StockTransaction.objects.create(
+                opening_stock = StockTransaction(
                     product=product,
                     transaction_type=StockTransaction.OPENING,
                     quantity=product.opening_stock,
@@ -54,6 +60,9 @@ def product_create(request):
                     note="Opening stock",
                     created_by=request.user,
                 )
+                if request.active_company:
+                    opening_stock.company = request.active_company
+                opening_stock.save()
             messages.success(request, f"Product '{product.name}' created.")
             return redirect("products:product_list")
     else:
@@ -63,7 +72,7 @@ def product_create(request):
 
 @role_required("ADMIN", "MANAGER", "ACCOUNTANT")
 def product_edit(request, pk):
-    product = get_object_or_404(Product, pk=pk)
+    product = get_object_or_404(_scoped(request, Product.objects), pk=pk)
     if request.method == "POST":
         form = ProductForm(request.POST, request.FILES, instance=product)
         if form.is_valid():
@@ -77,16 +86,48 @@ def product_edit(request, pk):
 
 @role_required("ADMIN", "MANAGER")
 def product_delete(request, pk):
-    product = get_object_or_404(Product, pk=pk)
+    product = get_object_or_404(_scoped(request, Product.objects), pk=pk)
     if request.method == "POST":
-        product.delete()
-        messages.success(request, "Product deleted.")
+        has_history = (
+            product.stock_transactions.exists()
+            or product.purchase_items.exists()
+            or product.sale_items.exists()
+            or product.purchase_returns.exists()
+            or product.sale_return_items.exists()
+            or product.adjustments.exists()
+            or product.transfer_items.exists()
+        )
+        if has_history:
+            product.is_active = False
+            product.save(update_fields=["is_active", "updated_at"])
+            messages.warning(request, f"'{product.name}' has transaction history and was deactivated instead of deleted (history must be preserved).")
+        else:
+            product.delete()
+            messages.success(request, "Product deleted.")
         return redirect("products:product_list")
     return render(request, "confirm_delete.html", {"object": product, "title": "Delete Product", "cancel_url": reverse_lazy("products:product_list"), "active_menu": "products"})
 
 
+@login_required
+def product_sales_history(request, pk):
+    from decimal import Decimal
+
+    from sales.models import Sale
+
+    product = get_object_or_404(_scoped(request, Product.objects), pk=pk)
+    items = product.sale_items.select_related("sale__customer").order_by("-sale__sale_date", "-sale__id") # type: ignore
+    total_qty = sum((i.quantity for i in items), Decimal("0"))
+    revenue = sum((i.taxable_amount for i in items), Decimal("0"))
+    profit = sum((i.profit for i in items), Decimal("0"))
+    return render(
+        request,
+        "products/product_sales_history.html",
+        {"product": product, "items": items, "total_qty": total_qty, "revenue": revenue, "profit": profit, "active_menu": "products"},
+    )
+
+
 def _generic_list(request, model, template, title, url_name, create_perms=("ADMIN", "MANAGER")):
-    items = model.objects.all()
+    items = _scoped(request, model.objects.all())
     q = request.GET.get("q", "").strip()
     if q:
         items = items.filter(name__icontains=q)
@@ -95,10 +136,12 @@ def _generic_list(request, model, template, title, url_name, create_perms=("ADMI
 
 def _generic_edit(request, model, form_class, template, title, url_name, perms=("ADMIN", "MANAGER")):
     pk = request.POST.get("pk") or request.GET.get("pk")
-    instance = get_object_or_404(model, pk=pk) if pk else None
+    instance = get_object_or_404(_scoped(request, model.objects), pk=pk) if pk else None
     if request.method == "POST":
         form = form_class(request.POST, instance=instance)
         if form.is_valid():
+            if request.active_company and instance is None:
+                form.instance.company = request.active_company
             form.save()
             messages.success(request, "Saved.")
             return redirect(url_name)
@@ -139,7 +182,7 @@ def brand_edit(request):
 
 @role_required("ADMIN", "MANAGER")
 def master_delete(request, model, pk, redirect_url):
-    obj = get_object_or_404(model, pk=pk)
+    obj = get_object_or_404(_scoped(request, model.objects), pk=pk)
     if request.method == "POST":
         obj.delete()
         messages.success(request, "Deleted.")

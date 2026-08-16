@@ -18,17 +18,37 @@ class BootstrapMixin:
 class PurchaseForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Purchase
-        fields = ["supplier", "purchase_date", "discount", "tax_rate", "paid_amount", "note"]
+        fields = [
+            "supplier",
+            "reference_number",
+            "purchase_date",
+            "invoice_time",
+            "party_pan",
+            "payment_mode",
+            "discount",
+            "tax_rate",
+            "paid_amount",
+            "terms",
+            "note",
+        ]
         widgets = {
             "purchase_date": forms.DateInput(attrs={"type": "date"}),
+            "invoice_time": forms.TextInput(attrs={"placeholder": "06:39 PM"}),
             "discount": forms.NumberInput(attrs={"min": 0, "step": "0.01"}),
             "tax_rate": forms.NumberInput(attrs={"min": 0, "step": "0.01"}),
             "paid_amount": forms.NumberInput(attrs={"min": 0, "step": "0.01"}),
+            "terms": forms.Textarea(attrs={"rows": 2}),
         }
+        labels = {"tax_rate": "VAT (%)", "discount": "Discount", "reference_number": "Supplier Invoice No."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk and self.fields["tax_rate"].initial is None:
+            self.fields["tax_rate"].initial = "13.00"
 
     def clean(self):
         data = super().clean()
-        if data.get("paid_amount") and data.get("paid_amount") < 0:
+        if data.get("paid_amount") is not None and data.get("paid_amount") < 0:
             self.add_error("paid_amount", "Cannot be negative.")
         return data
 

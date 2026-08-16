@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block page_title %}Post Sale {{ sale.invoice_no }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Confirm posting</div>
+      <div class="card-body">
+        <p>Posting <strong>{{ sale.invoice_no }}</strong> ({{ sale.get_sale_type_display }}, {{ sale.grand_total|floatformat:2 }}) will:</p>
+        <ul class="text-muted small">
+          <li>Validate stock availability for every line</li>
+          {% if sale.sale_type == 'CREDIT' %} <li>Check the customer's credit limit</li>{% endif %}
+          <li>Deduct stock (SALE ledger entries)</li>
+          <li>{% if sale.paid_amount > 0 %}Record the {{ sale.paid_amount|floatformat:2 }} advance payment{% else %}Record any advance payment{% endif %}</li>
+        </ul>
+        <form method="post">
+          {% csrf_token %}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success"><i class="bi bi-check-lg me-1"></i>Post Sale</button>
+            <a href="{% url 'sales:sale_detail' sale.pk %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

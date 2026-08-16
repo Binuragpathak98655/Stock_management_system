@@ -19,11 +19,12 @@ class BootstrapMixin:
 class StockAdjustmentForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = StockAdjustment
-        fields = ["product", "adjustment_type", "quantity", "reason"]
+        fields = ["product", "adjustment_type", "quantity", "transaction_date", "reason"]
         widgets = {
             "quantity": forms.NumberInput(attrs={"min": 0.001, "step": "0.001"}),
+            "transaction_date": forms.DateInput(attrs={"type": "date"}),
         }
-        labels = {"adjustment_type": "Adjustment type"}
+        labels = {"adjustment_type": "Adjustment type", "transaction_date": "Transaction Date"}
 
     def clean_quantity(self):
         qty = self.cleaned_data["quantity"]
@@ -35,7 +36,11 @@ class StockAdjustmentForm(BootstrapMixin, forms.ModelForm):
 class StockTransferForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = StockTransfer
-        fields = ["from_warehouse", "to_warehouse", "note"]
+        fields = ["from_warehouse", "to_warehouse", "transfer_date", "note"]
+        widgets = {
+            "transfer_date": forms.DateInput(attrs={"type": "date"}),
+        }
+        labels = {"transfer_date": "Transaction Date"}
 
     def clean(self):
         data = super().clean()

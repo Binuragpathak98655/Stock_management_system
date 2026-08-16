@@ -16,7 +16,7 @@
       <tbody>
       {% for r in rows %}
         <tr>
-          <td class="text-nowrap">{{ r.entry.created_at|date:"d M Y H:i" }}</td>
+          <td class="text-nowrap">{{ r.entry.transaction_date|date:"d M Y" }}</td>
           <td class="fw-semibold">{{ r.entry.product.name }}</td>
           <td>
             {% if r.entry.transaction_type in r.entry.POSITIVE_TYPES %}<span class="badge bg-success">{{ r.entry.get_transaction_type_display }}</span>
@@ -33,5 +33,16 @@
       </tbody>
     </table>
   </div>
+  {% if page.paginator.num_pages > 1 %}
+  <div class="card-footer d-flex justify-content-between align-items-center">
+    <span class="small text-muted">Page {{ page.number }} of {{ page.paginator.num_pages }} ({{ page.paginator.count }} records)</span>
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{% if product_id %}product={{ product_id }}&{% endif %}page=1">First</a></li><li class="page-item"><a class="page-link" href="?{% if product_id %}product={{ product_id }}&{% endif %}page={{ page.previous_page_number }}">Previous</a></li>{% else %}<li class="page-item disabled"><span class="page-link">First</span></li><li class="page-item disabled"><span class="page-link">Previous</span></li>{% endif %}
+        {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{% if product_id %}product={{ product_id }}&{% endif %}page={{ page.next_page_number }}">Next</a></li><li class="page-item"><a class="page-link" href="?{% if product_id %}product={{ product_id }}&{% endif %}page={{ page.paginator.num_pages }}">Last</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Next</span></li><li class="page-item disabled"><span class="page-link">Last</span></li>{% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

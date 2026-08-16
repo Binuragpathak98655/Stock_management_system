@@ -4,7 +4,20 @@
 <div class="card" style="max-width:560px">
   <div class="card-body">
     <form method="post" novalidate>
-      {% include "partials/form.html" %}
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="row g-3">
+        <div class="col-md-12">{% include "partials/field.html" with field=form.product %}</div>
+        <div class="col-md-6">{% include "partials/field.html" with field=form.adjustment_type %}</div>
+        <div class="col-md-6">{% include "partials/field.html" with field=form.quantity %}</div>
+        <div class="col-md-12">
+          <label class="form-label" for="adjustmentBsDate">Transaction Date (Miti)</label>
+          <input type="text" class="form-control" id="adjustmentBsDate" name="transaction_date_bs" placeholder="2083/03/21" autocomplete="off">
+          {{ form.transaction_date.as_hidden }}
+          {% for error in form.transaction_date.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-12">{% include "partials/field.html" with field=form.reason %}</div>
+      </div>
       <div class="d-flex gap-2 mt-3">
         <button type="submit" class="btn btn-primary">Save</button>
         <a href="{% url 'inventory:adjustment_list' %}" class="btn btn-outline-secondary">Cancel</a>
@@ -12,4 +25,21 @@
     </form>
   </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  const bsInput = document.getElementById('adjustmentBsDate');
+  const dateInput = document.querySelector('input[name="transaction_date"]');
+  const conv = (param, value) => fetch(`/billing/convert-date/?${param}=${encodeURIComponent(value)}`)
+    .then(r => r.json()).then(d => d).catch(() => null);
+  const bsToAd = () => conv('bs', bsInput.value).then(d => { if (d && d.ad) dateInput.value = d.ad; });
+  bsInput.addEventListener('blur', bsToAd);
+  if (!dateInput.value) {
+    const t = new Date();
+    const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    fetch(`/billing/convert-date/?date=${today}`).then(r => r.json()).then(d => { if (d && d.bs) bsInput.value = d.bs; });
+  }
+})();
+</script>
 {% endblock %}

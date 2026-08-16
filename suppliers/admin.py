@@ -5,8 +5,9 @@ from .models import Supplier, SupplierPayment
 
 @admin.register(Supplier)
 class SupplierAdmin(admin.ModelAdmin):
-    list_display = ("name", "company", "contact_person", "phone", "email", "outstanding_balance", "is_active")
-    search_fields = ("name", "company", "phone", "email")
+    list_display = ("supplier_code", "name", "company", "contact_person", "phone", "email", "pan_vat_number", "outstanding_balance", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("supplier_code", "name", "company", "phone", "email", "pan_vat_number")
 
 
 @admin.register(SupplierPayment)

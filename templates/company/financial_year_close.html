@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block page_title %}Close Financial Year {{ year.name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <div class="alert alert-warning">
+      <h5 class="alert-heading"><i class="bi bi-exclamation-triangle me-1"></i>Close {{ year.name }} ({{ year.company.name }})?</h5>
+      <p class="mb-1">Closing a financial year:</p>
+      <ul class="mb-0">
+        <li>Blocks all new transactions dated inside {{ year.name }}.</li>
+        <li>Blocks posting of purchases, sales, payments, expenses and stock movements for the year.</li>
+        <li>Does not delete or alter any existing records — history is preserved.</li>
+      </ul>
+    </div>
+    <dl class="row">
+      <dt class="col-sm-3">Start (BS)</dt><dd class="col-sm-9">{{ year.start_date_bs|default:"—" }} <span class="text-muted">({{ year.start_date }})</span></dd>
+      <dt class="col-sm-3">End (BS)</dt><dd class="col-sm-9">{{ year.end_date_bs|default:"—" }} <span class="text-muted">({{ year.end_date }})</span></dd>
+    </dl>
+    <form method="post">
+      {% csrf_token %}
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-danger"><i class="bi bi-lock me-1"></i>Close Year</button>
+        <a href="{% url 'company:financial_year_list' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

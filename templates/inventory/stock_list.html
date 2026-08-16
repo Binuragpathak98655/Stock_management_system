@@ -19,23 +19,26 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-      <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Unit</th><th class="text-end">Current Stock</th><th class="text-end">Min Level</th><th>Status</th></tr></thead>
+      <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Unit</th><th class="text-end">Current Stock</th><th class="text-end">Avg/Unit Cost</th><th class="text-end">Stock Value</th><th class="text-end">Min Level</th><th>Status</th><th class="text-end">Ledger</th></tr></thead>
       <tbody>
       {% for r in rows %}
         <tr>
-          <td class="fw-semibold">{{ r.product.name }}</td>
+          <td class="fw-semibold"><a href="{% url 'inventory:product_stock_detail' r.product.pk %}" class="text-decoration-none">{{ r.product.name }}</a></td>
           <td><code>{{ r.product.sku }}</code></td>
           <td>{{ r.product.category.name }}</td>
           <td>{{ r.product.unit.short_name|default:r.product.unit.name }}</td>
           <td class="text-end fw-semibold">{{ r.stock|floatformat:2 }}</td>
+          <td class="text-end">{{ r.product.purchase_price|floatformat:2 }}</td>
+          <td class="text-end">{{ r.stock_value|floatformat:2 }}</td>
           <td class="text-end">{{ r.min_stock|floatformat:2 }}</td>
           <td>
             {% if r.status == 'out' %}<span class="badge bg-danger">Out of stock</span>
             {% elif r.status == 'low' %}<span class="badge bg-warning text-dark">Low stock</span>
             {% else %}<span class="badge bg-success">OK</span>{% endif %}
           </td>
+          <td class="text-end"><a href="{% url 'inventory:product_stock_detail' r.product.pk %}" class="btn btn-sm btn-outline-secondary" title="Ledger"><i class="bi bi-journal-text"></i></a></td>
         </tr>
-      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No products found.</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="10" class="text-center text-muted py-4">No products found.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

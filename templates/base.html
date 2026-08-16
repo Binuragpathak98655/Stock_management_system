@@ -14,6 +14,25 @@
       <div class="sidebar-brand">
         <i class="bi bi-box-seam-fill me-2"></i>StockSys
       </div>
+      {% if active_company %}
+      <div class="sidebar-company">
+        <div class="sidebar-company-label">Current Company</div>
+        <div class="sidebar-company-name" title="{{ active_company.name }}">
+          <i class="bi bi-building me-1"></i>{{ active_company.short_name|default:active_company.name }}
+        </div>
+        <div class="sidebar-company-fy">
+          <i class="bi bi-calendar3 me-1"></i>FY: {{ active_financial_year.name|default:"No FY set up" }}
+          {% if active_financial_year.is_closed %}<span class="badge text-bg-warning text-dark">Closed</span>{% endif %}
+        </div>
+        <div class="sidebar-company-actions">
+          <a href="{% url 'company:select' %}" class="sidebar-company-switch" title="My Companies"><i class="bi bi-building me-1"></i>My Companies</a>
+          <form method="post" action="{% url 'company:close_company' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link p-0 border-0 sidebar-company-switch text-danger" title="Close Company"><i class="bi bi-x-lg me-1"></i>Close</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
       <nav class="sidebar-nav">
         <a href="{% url 'dashboard' %}" class="nav-item {% if active_menu == 'dashboard' %}active{% endif %}">
           <i class="bi bi-speedometer2"></i><span>Dashboard</span>
@@ -107,6 +126,9 @@
         <a href="{% url 'accounts:user_list' %}" class="nav-item {% if active_menu == 'users' %}active{% endif %}">
           <i class="bi bi-person-gear"></i><span>Users</span>
         </a>
+        <a href="{% url 'company:company_list' %}" class="nav-item {% if active_menu == 'company' %}active{% endif %}">
+          <i class="bi bi-building"></i><span>Company &amp; FY</span>
+        </a>
         {% endif %}
 
         <div class="nav-group">Master Data</div>
@@ -126,6 +148,29 @@
       <header class="topbar">
         <button class="btn btn-light d-lg-none" id="sidebarToggle"><i class="bi bi-list"></i></button>
         <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+        <div class="topbar-context">
+          <form method="post" action="{% url 'company:switch_company' %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <select name="company_id" class="form-select form-select-sm" onchange="this.form.submit()" title="Active company">
+              {% for c in companies_list %}
+              <option value="{{ c.pk }}" {% if c.pk == active_company.pk %}selected{% endif %}>{{ c.short_name|default:c.name }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          {% if active_company %}
+          <form method="post" action="{% url 'company:switch_financial_year' %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <select name="financial_year_id" class="form-select form-select-sm" onchange="this.form.submit()" title="Active financial year">
+              {% for y in financial_years_list %}
+              <option value="{{ y.pk }}" {% if y.pk == active_financial_year.pk %}selected{% endif %}>{{ y.name }}{% if y.is_closed %} (closed){% endif %}</option>
+              {% endfor %}
+            </select>
+          </form>
+          {% endif %}
+          {% if today_bs %}<span class="badge text-bg-light border small" title="Today in Bikram Sambat"><i class="bi bi-calendar3 me-1"></i>{{ today_bs }}</span>{% endif %}
+        </div>
         <div class="topbar-user dropdown">
           <a href="#" class="d-flex align-items-center text-decoration-none text-dark dropdown-toggle" data-bs-toggle="dropdown">
             <span class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>

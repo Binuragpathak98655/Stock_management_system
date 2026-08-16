@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block page_title %}Stock Ledger — {{ product.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
+  <div>
+    <a href="{% url 'inventory:stock_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Stock</a>
+    <a href="{% url 'inventory:stock_ledger' %}" class="btn btn-outline-secondary btn-sm ms-1"><i class="bi bi-journal-text me-1"></i>All Ledger</a>
+  </div>
+  <div class="d-flex gap-3">
+    <div class="text-end">
+      <small class="text-muted d-block">Current Stock</small>
+      <strong class="fs-5">{{ current_stock|floatformat:2 }} {{ product.unit.short_name|default:product.unit.name }}</strong>
+    </div>
+    <div class="text-end">
+      <small class="text-muted d-block">Stock Value (at cost)</small>
+      <strong class="fs-5">{{ stock_value|floatformat:2 }}</strong>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <strong>{{ product.sku }}</strong> — {{ product.name }}
+    <span class="text-muted ms-2">Purchase cost: {{ product.purchase_price|floatformat:2 }} | Selling: {{ product.selling_price|floatformat:2 }} | Min stock: {{ product.min_stock|floatformat:2 }}</span>
+    {% if current_stock <= 0 %}<span class="badge text-bg-danger">Out of stock</span>
+    {% elif current_stock <= product.min_stock %}<span class="badge text-bg-warning">Low stock</span>
+    {% else %}<span class="badge text-bg-success">OK</span>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>Date</th><th>Reference</th><th>Type</th><th class="text-end">Qty In</th><th class="text-end">Qty Out</th><th class="text-end">Balance</th><th class="text-end">Unit Cost</th><th class="text-end">Total Cost</th><th>By</th></tr></thead>
+      <tbody>
+      {% for r in ledger %}
+        {% with e=r.entry %}
+        <tr>
+          <td class="text-nowrap">{{ e.transaction_date|date:"d M Y" }}</td>
+          <td class="text-muted small">{{ e.reference_number|default:e.note }}</td>
+          <td>
+            {% if e.transaction_type in e.POSITIVE_TYPES %}<span class="badge bg-success">{{ e.get_transaction_type_display }}</span>
+            {% elif e.transaction_type in e.NEGATIVE_TYPES %}<span class="badge bg-danger">{{ e.get_transaction_type_display }}</span>
+            {% else %}<span class="badge bg-secondary">{{ e.get_transaction_type_display }}</span>{% endif %}
+          </td>
+          <td class="text-end text-success">{% if e.transaction_type in e.POSITIVE_TYPES %}+{{ e.quantity|floatformat:2 }}{% else %}0{% endif %}</td>
+          <td class="text-end text-danger">{% if e.transaction_type in e.NEGATIVE_TYPES %}-{{ e.quantity|floatformat:2 }}{% else %}0{% endif %}</td>
+          <td class="text-end fw-semibold">{{ r.balance|floatformat:2 }}</td>
+          <td class="text-end">{{ e.unit_cost|floatformat:2 }}</td>
+          <td class="text-end">{{ r.total_cost|floatformat:2 }}</td>
+          <td class="text-muted small">{{ e.created_by|default:"—" }}</td>
+        </tr>
+        {% endwith %}
+      {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No ledger entries for this product.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,51 +1,84 @@
+from decimal import Decimal
+
 from django.db import models
 
+from company.services import get_default_company_id
 
-class Category(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+
+class CompanyOwned(models.Model):
+    """Abstract base: every master record belongs to exactly one company."""
+
+    company = models.ForeignKey(
+        "company.Company",
+        on_delete=models.PROTECT,
+        related_name="%(class)ss",
+        default=get_default_company_id,
+    )
+
+    class Meta:
+        abstract = True
+
+
+class Category(CompanyOwned):
+    name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
         verbose_name_plural = "categories"
+        constraints = [
+            models.UniqueConstraint(fields=["company", "name"], name="unique_category_per_company"),
+        ]
 
     def __str__(self):
         return self.name
 
 
-class Unit(models.Model):
-    name = models.CharField(max_length=50, unique=True)
+class Unit(CompanyOwned):
+    name = models.CharField(max_length=50)
     short_name = models.CharField(max_length=10, blank=True)
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "name"], name="unique_unit_per_company"),
+        ]
 
     def __str__(self):
         return self.short_name or self.name
 
 
-class Brand(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+class Brand(CompanyOwned):
+    name = models.CharField(max_length=100)
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "name"], name="unique_brand_per_company"),
+        ]
 
     def __str__(self):
         return self.name
 
 
-class Product(models.Model):
+class Product(CompanyOwned):
     name = models.CharField(max_length=200)
-    sku = models.CharField(max_length=50, unique=True, verbose_name="SKU / Code")
+    description = models.TextField(blank=True, help_text="Invoice description (falls back to name)")
+    sku = models.CharField(max_length=50, verbose_name="SKU / Code")
     barcode = models.CharField(max_length=100, blank=True)
+    hs_code = models.CharField(max_length=50, blank=True, verbose_name="HS Code")
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL, null=True, blank=True, related_name="products")
     unit = models.ForeignKey(Unit, on_delete=models.PROTECT, related_name="products")
-    purchase_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    selling_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    min_stock = models.DecimalField(max_digits=12, decimal_places=3, default=0, verbose_name="Minimum stock level")
-    opening_stock = models.DecimalField(max_digits=12, decimal_places=3, default=0, verbose_name="Opening stock")
+    package_unit = models.ForeignKey(
+        Unit, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Package unit"
+    )
+    package_size = models.CharField(max_length=50, blank=True, verbose_name="Package size", help_text="e.g. 12 Btls")
+    purchase_price = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0"))
+    selling_price = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0"))
+    min_stock = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal("0"), verbose_name="Minimum stock level")
+    opening_stock = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal("0"), verbose_name="Opening stock")
     image = models.ImageField(upload_to="products/", blank=True, null=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -53,6 +86,9 @@ class Product(models.Model):
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "sku"], name="unique_sku_per_company"),
+        ]
 
     def __str__(self):
         return self.name
@@ -84,3 +120,26 @@ class Product(models.Model):
     @classmethod
     def visible(cls):
         return cls.objects.filter(is_active=True)
+
+
+class UnitConversion(models.Model):
+    """Optional package conversion (e.g. 1 Case = 12 Bottles).
+
+    Stored for future package math. Invoices always keep the explicitly
+    entered package quantity — historical invoices are never recalculated
+    from conversion settings.
+    """
+
+    from_unit = models.ForeignKey(Unit, on_delete=models.CASCADE, related_name="conversions_from")
+    to_unit = models.ForeignKey(Unit, on_delete=models.CASCADE, related_name="conversions_to")
+    conversion_factor = models.DecimalField(max_digits=14, decimal_places=4)
+
+    class Meta:
+        ordering = ["from_unit", "to_unit"]
+        constraints = [
+            models.UniqueConstraint(fields=["from_unit", "to_unit"], name="unique_unit_conversion"),
+            models.CheckConstraint(condition=models.Q(conversion_factor__gt=0), name="unit_conversion_factor_positive"),
+        ]
+
+    def __str__(self):
+        return f"1 {self.from_unit} = {self.conversion_factor} {self.to_unit}"

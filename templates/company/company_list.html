@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block page_title %}Companies{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
+  <p class="text-muted mb-0 mt-1">Multi-company ready. One company is the default for new sessions.</p>
+  <a href="{% url 'company:company_create' %}" class="btn btn-primary"><i class="bi bi-building-add me-1"></i>Add Company</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Company</th><th>Address</th><th>Contact</th><th>PAN / VAT</th><th>Financial Years</th><th>Default</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for c in companies %}
+        <tr class="{% if not c.is_active %}opacity-50{% endif %}">
+          <td class="fw-semibold">{{ c.name }}</td>
+          <td class="text-muted">{{ c.address|default:"—" }}</td>
+          <td>{{ c.phone|default:"—" }}{% if c.email %}<br><small class="text-muted">{{ c.email }}</small>{% endif %}</td>
+          <td>{{ c.pan_vat|default:"—" }}</td>
+          <td>
+            <span class="badge text-bg-secondary">{{ c.financial_years.count }}</span>
+            <a href="{% url 'company:financial_year_list' %}" class="small text-decoration-none ms-1">Manage</a>
+          </td>
+          <td>{% if c.is_default %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+          <td>{% if c.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'company:company_members' c.pk %}" class="btn btn-sm btn-outline-secondary" title="Members"><i class="bi bi-people"></i></a>
+            <a href="{% url 'company:company_edit' c.pk %}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No companies yet. Add one to get started.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

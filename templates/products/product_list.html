@@ -47,6 +47,7 @@
             {% else %}<span class="text-success fw-semibold">{{ p.current_stock|floatformat:2 }}</span>{% endif %}
           </td>
           <td class="text-end text-nowrap">
+            <a href="{% url 'products:product_sales_history' p.pk %}" class="btn btn-sm btn-outline-secondary" title="Sales history"><i class="bi bi-bar-chart"></i></a>
             <a href="{% url 'products:product_edit' p.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
             {% if user.can_manage_inventory %}
             <a href="{% url 'products:product_delete' p.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>

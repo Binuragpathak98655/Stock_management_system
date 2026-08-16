@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block page_title %}Cancel Sale {{ sale.invoice_no }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header text-danger">Confirm cancellation</div>
+      <div class="card-body">
+        <p>Cancelling <strong>{{ sale.invoice_no }}</strong> ({{ sale.grand_total|floatformat:2 }}) will create reversing <code>SALE_RETURN</code> ledger entries that restore all sold quantities. Ledger history is never deleted.</p>
+        <p class="text-muted small">Not allowed if this sale already has returns.</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle me-1"></i>Cancel Sale</button>
+            <a href="{% url 'sales:sale_detail' sale.pk %}" class="btn btn-outline-secondary">Go back</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

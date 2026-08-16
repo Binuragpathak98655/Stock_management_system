@@ -1,6 +1,7 @@
 from django.db import models
 
 from accounts.models import User
+from company.services import get_default_company_id
 
 
 class Expense(models.Model):
@@ -11,6 +12,9 @@ class Expense(models.Model):
         ("MOBILE", "Mobile Banking"),
         ("CARD", "Card"),
     ]
+    company = models.ForeignKey(
+        "company.Company", on_delete=models.PROTECT, related_name="expenses", default=get_default_company_id
+    )
     title = models.CharField(max_length=200)
     category = models.CharField(max_length=100, blank=True)
     amount = models.DecimalField(max_digits=12, decimal_places=2)

@@ -6,7 +6,7 @@ from .models import Brand, Category, Product, Unit
 class BootstrapMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
+        for field in self.fields.values():  # type: ignore
             if not isinstance(field.widget, forms.CheckboxInput):
                 field.widget.attrs.update({"class": "form-control"})
             else:
@@ -36,11 +36,15 @@ class ProductForm(BootstrapMixin, forms.ModelForm):
         model = Product
         fields = [
             "name",
+            "description",
             "sku",
             "barcode",
+            "hs_code",
             "category",
             "brand",
             "unit",
+            "package_unit",
+            "package_size",
             "purchase_price",
             "selling_price",
             "min_stock",
@@ -53,6 +57,7 @@ class ProductForm(BootstrapMixin, forms.ModelForm):
             "min_stock": forms.NumberInput(attrs={"min": 0, "step": "0.001"}),
             "purchase_price": forms.NumberInput(attrs={"min": 0, "step": "0.01"}),
             "selling_price": forms.NumberInput(attrs={"min": 0, "step": "0.01"}),
+            "description": forms.Textarea(attrs={"rows": 2}),
         }
 
     def clean_sku(self):

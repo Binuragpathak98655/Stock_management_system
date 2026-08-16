@@ -1,30 +1,80 @@
 from django.db import models
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from accounts.models import User
+from company.services import get_default_company_id
 
 
 class Supplier(models.Model):
+    company = models.ForeignKey(
+        "company.Company", on_delete=models.PROTECT, related_name="suppliers", default=get_default_company_id
+    )
     name = models.CharField(max_length=200)
-    company = models.CharField(max_length=200, blank=True)
+    supplier_code = models.CharField(max_length=20, blank=True, verbose_name="Supplier code")
+    business_name = models.CharField(max_length=200, blank=True, verbose_name="Supplier company name")
     contact_person = models.CharField(max_length=100, blank=True)
-    phone = models.CharField(max_length=20)
+    phone = models.CharField(max_length=20, blank=True)
+    mobile = models.CharField(max_length=20, blank=True)
     email = models.EmailField(blank=True)
     address = models.TextField(blank=True)
+    pan_vat_number = models.CharField(max_length=50, blank=True, verbose_name="PAN / VAT number")
     opening_balance = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    credit_limit = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
+    accounting_ledger = models.OneToOneField(
+        "accounting.LedgerAccount",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="supplier",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "supplier_code"], name="unique_supplier_code_per_company"),
+            models.CheckConstraint(
+                condition=Q(opening_balance__gte=0), name="supplier_opening_balance_non_negative"
+            ),
+            models.CheckConstraint(condition=Q(credit_limit__gte=0), name="supplier_credit_limit_non_negative"),
+        ]
 
     def __str__(self):
-        return self.name
+        return f"{self.supplier_code} {self.name}".strip()
+
+    def save(self, *args, **kwargs):
+        if not self.supplier_code:
+            self.supplier_code = self._next_code(self.company_id)
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def _next_code(cls, company_id=None):
+        from billing.models import DocumentSequence
+        from billing.services import next_document_number
+
+        company = None
+        if company_id:
+            from company.models import Company
+
+            company = Company.objects.filter(pk=company_id).first()
+        return next_document_number(
+            company,
+            DocumentSequence.SUPPLIER,
+            prefix="SUP-",
+            seed_model=Supplier,
+            seed_field="supplier_code",
+        )
 
     @property
     def total_purchases(self):
-        return self.purchases.aggregate(t=Sum("grand_total"))["t"] or 0
+        from purchases.models import Purchase
+
+        qs = self.purchases.exclude(status=Purchase.Status.CANCELLED)
+        return qs.aggregate(t=Sum("grand_total"))["t"] or 0
 
     @property
     def total_paid(self):

@@ -2,43 +2,99 @@
 {% block page_title %}Purchase {{ purchase.invoice_no }}{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
-  <div>
-    <span class="text-muted me-2">Supplier: <strong>{{ purchase.supplier.name }}</strong></span>
+  <div class="d-flex align-items-center gap-2">
+    <span class="text-muted me-1">Supplier: <strong>{{ purchase.supplier.name }}</strong></span>
+    {% include "partials/purchase_status_badge.html" with status=purchase.status %}
     {% include "partials/payment_badge.html" with status=purchase.payment_status %}
   </div>
-  <div class="d-flex gap-2">
-    <a href="{% url 'purchases:purchase_invoice' purchase.pk %}" class="btn btn-outline-secondary"><i class="bi bi-receipt me-1"></i>Invoice</a>
-    {% if user.can_manage_purchases %}
-    <a href="{% url 'purchases:purchase_pay' purchase.pk %}" class="btn btn-primary"><i class="bi bi-cash-coin me-1"></i>Pay</a>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'purchases:purchase_print' purchase.pk %}" class="btn btn-outline-secondary"><i class="bi bi-receipt me-1"></i>Print</a>
+    {% if purchase.status == 'DRAFT' and user.can_manage_purchases %}
+    <form method="post" action="{% url 'purchases:purchase_post' purchase.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Post Purchase</button>
+    </form>
+    {% endif %}
+    {% if purchase.status == 'POSTED' and user.can_manage_purchases and purchase.due_amount > 0 %}
+    <a href="{% url 'purchases:purchase_pay' purchase.pk %}" class="btn btn-outline-primary"><i class="bi bi-cash-coin me-1"></i>Pay</a>
+    {% endif %}
+    {% if purchase.status == 'POSTED' and user.can_manage_inventory %}
     <a href="{% url 'purchases:purchase_return' purchase.pk %}" class="btn btn-warning"><i class="bi bi-arrow-return-left me-1"></i>Return</a>
     {% endif %}
-    {% if user.can_manage_inventory %}
-    <a href="{% url 'purchases:purchase_delete' purchase.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash"></i></a>
+    {% if purchase.status == 'POSTED' and not purchase.returns.all and user.can_manage_inventory %}
+    <a href="{% url 'purchases:purchase_cancel' purchase.pk %}" class="btn btn-outline-danger"><i class="bi bi-x-circle me-1"></i>Cancel</a>
+    {% endif %}
+    {% if purchase.status == 'DRAFT' and user.can_manage_inventory %}
+    <a href="{% url 'purchases:purchase_delete' purchase.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete Draft</a>
     {% endif %}
   </div>
 </div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Supplier</div>
+      <div class="card-body small">
+        <p class="mb-1"><strong>{{ purchase.supplier.name }}</strong></p>
+        {% if purchase.supplier.supplier_code %}<p class="mb-1">Code: {{ purchase.supplier.supplier_code }}</p>{% endif %}
+        {% if purchase.supplier.business_name %}<p class="mb-1">{{ purchase.supplier.business_name }}</p>{% endif %}
+        {% if purchase.supplier.pan_vat_number %}<p class="mb-1">PAN/VAT: {{ purchase.supplier.pan_vat_number }}</p>{% endif %}
+        {% if purchase.supplier.phone %}<p class="mb-1">Phone: {{ purchase.supplier.phone }}</p>{% endif %}
+        {% if purchase.supplier.address %}<p class="mb-0">{{ purchase.supplier.address }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Invoice</div>
+      <div class="card-body small">
+        <p class="mb-1">Invoice number: <strong>{{ purchase.invoice_no }}</strong></p>
+        <p class="mb-1">Purchase date: {{ purchase.purchase_date|date:"d M Y" }}</p>
+        <p class="mb-1">Stock posted: <strong>{% if purchase.stock_posted %}YES{% else %}NO{% endif %}</strong></p>
+        <p class="mb-0">Created by: {{ purchase.created_by|default:"—" }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Audit</div>
+      <div class="card-body small">
+        <p class="mb-1">Created at: {{ purchase.created_at|date:"d M Y H:i" }}</p>
+        <p class="mb-1">Updated at: {{ purchase.updated_at|date:"d M Y H:i" }}</p>
+        {% if purchase.note %}<p class="mb-0">Note: {{ purchase.note }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="card mb-3">
   <div class="card-header">Items</div>
   <div class="table-responsive">
     <table class="table table-hover mb-0">
-      <thead><tr><th>Product</th><th class="text-end">Quantity</th><th class="text-end">Rate</th><th class="text-end">Line Total</th></tr></thead>
+      <thead><tr><th>Product</th><th>SKU</th><th class="text-end">Quantity</th><th class="text-end">Unit Cost</th><th class="text-end">Discount %</th><th class="text-end">Discount</th><th class="text-end">Taxable</th><th class="text-end">VAT %</th><th class="text-end">VAT</th><th class="text-end">Line Total</th></tr></thead>
       <tbody>
       {% for item in purchase.items.all %}
         <tr>
           <td class="fw-semibold">{{ item.product.name }}</td>
+          <td class="text-muted small">{{ item.product.sku }}</td>
           <td class="text-end">{{ item.quantity|floatformat:2 }} {{ item.product.unit.short_name|default:item.product.unit.name }}</td>
           <td class="text-end">{{ item.unit_price|floatformat:2 }}</td>
-          <td class="text-end">{{ item.line_total|floatformat:2 }}</td>
+          <td class="text-end">{{ item.discount_percent|floatformat:2 }}%</td>
+          <td class="text-end">{{ item.discount_amount|floatformat:2 }}</td>
+          <td class="text-end">{{ item.taxable_amount|floatformat:2 }}</td>
+          <td class="text-end">{{ item.vat_rate|floatformat:2 }}%</td>
+          <td class="text-end">{{ item.vat_amount|floatformat:2 }}</td>
+          <td class="text-end fw-semibold">{{ item.line_total|floatformat:2 }}</td>
         </tr>
       {% endfor %}
       </tbody>
       <tfoot>
-        <tr><td colspan="3" class="text-end">Subtotal</td><td class="text-end">{{ purchase.subtotal|floatformat:2 }}</td></tr>
-        <tr><td colspan="3" class="text-end">Discount</td><td class="text-end">-{{ purchase.discount|floatformat:2 }}</td></tr>
-        <tr><td colspan="3" class="text-end">VAT ({{ purchase.tax_rate|floatformat:2 }}%)</td><td class="text-end">{{ purchase.tax|floatformat:2 }}</td></tr>
-        <tr class="border-top"><td colspan="3" class="text-end fw-bold">Grand Total</td><td class="text-end fw-bold fs-5">{{ purchase.grand_total|floatformat:2 }}</td></tr>
-        <tr><td colspan="3" class="text-end">Paid</td><td class="text-end text-success">{{ purchase.paid_amount|floatformat:2 }}</td></tr>
-        <tr><td colspan="3" class="text-end">Due</td><td class="text-end {% if purchase.due_amount > 0 %}text-danger fw-semibold{% endif %}">{{ purchase.due_amount|floatformat:2 }}</td></tr>
+        <tr><td colspan="4" class="text-end">Subtotal</td><td colspan="5"></td><td class="text-end">{{ purchase.subtotal|floatformat:2 }}</td></tr>
+        <tr><td colspan="4" class="text-end">Discount</td><td colspan="5"></td><td class="text-end">-{{ purchase.discount|floatformat:2 }}</td></tr>
+        <tr><td colspan="4" class="text-end">Taxable Amount</td><td colspan="5"></td><td class="text-end">{{ purchase.taxable_amount|floatformat:2 }}</td></tr>
+        <tr><td colspan="4" class="text-end">VAT</td><td colspan="5"></td><td class="text-end">{{ purchase.tax|floatformat:2 }}</td></tr>
+        <tr class="border-top"><td colspan="4" class="text-end fw-bold">Grand Total</td><td colspan="5"></td><td class="text-end fw-bold fs-5">{{ purchase.grand_total|floatformat:2 }}</td></tr>
+        <tr><td colspan="4" class="text-end">Paid</td><td colspan="5"></td><td class="text-end text-success">{{ purchase.paid_amount|floatformat:2 }}</td></tr>
+        <tr><td colspan="4" class="text-end">Due</td><td colspan="5"></td><td class="text-end {% if purchase.due_amount > 0 %}text-danger fw-semibold{% endif %}">{{ purchase.due_amount|floatformat:2 }}</td></tr>
       </tfoot>
     </table>
   </div>
@@ -49,7 +105,7 @@
   <div class="card-header text-danger">Returns</div>
   <div class="table-responsive">
     <table class="table table-sm mb-0">
-      <thead><tr><th>Date</th><th>Product</th><th class="text-end">Quantity</th><th class="text-end">Amount</th><th>Reason</th></tr></thead>
+      <thead><tr><th>Date</th><th>Product</th><th class="text-end">Quantity</th><th class="text-end">Amount</th><th>Reason</th><th>By</th></tr></thead>
       <tbody>
       {% for r in purchase.returns.all %}
         <tr>
@@ -58,6 +114,7 @@
           <td class="text-end">{{ r.quantity|floatformat:2 }}</td>
           <td class="text-end text-danger">-{{ r.amount|floatformat:2 }}</td>
           <td>{{ r.reason }}</td>
+          <td class="text-muted small">{{ r.created_by|default:"—" }}</td>
         </tr>
       {% endfor %}
       </tbody>

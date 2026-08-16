@@ -18,6 +18,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "accounts",
+    "company",
+    "billing",
     "products",
     "inventory",
     "suppliers",
@@ -26,6 +28,7 @@ INSTALLED_APPS = [
     "sales",
     "payments",
     "reports",
+    "accounting",
 ]
 
 MIDDLEWARE = [
@@ -34,9 +37,12 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "config.middleware.ActiveCompanyMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+AUTO_OPEN_SINGLE_COMPANY = os.getenv("AUTO_OPEN_SINGLE_COMPANY", "True").lower() in ("1", "true", "yes")
 
 ROOT_URLCONF = "config.urls"
 
@@ -51,6 +57,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "inventory.context_processors.global_sidebar",
+                "company.context_processors.current_context",
             ],
         },
     },
@@ -102,7 +109,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "dashboard"
+LOGIN_REDIRECT_URL = "company:select"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
 MESSAGE_TAGS = {

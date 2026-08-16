@@ -1,0 +1,5 @@
+{% if status == 'DRAFT' %}<span class="badge text-bg-secondary">Draft</span>
+{% elif status == 'POSTED' %}<span class="badge text-bg-success">Posted</span>
+{% elif status == 'CANCELLED' %}<span class="badge text-bg-danger">Cancelled</span>
+{% elif status == 'RETURNED' %}<span class="badge text-bg-warning">Returned</span>
+{% else %}<span class="badge text-bg-light">{{ status }}</span>{% endif %}

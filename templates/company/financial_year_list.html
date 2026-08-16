@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block page_title %}Financial Years{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
+  <p class="text-muted mb-0 mt-1">Nepal fiscal years run Shrawan 1 to Ashadh end (e.g. FY 2082/83 = Shrawan 1, 2082 &rarr; Ashadh end, 2083). Only one year per company can be active.</p>
+  <a href="{% url 'company:financial_year_create' %}" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>Add Financial Year</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Name</th><th>Company</th><th>Start (BS)</th><th>End (BS)</th><th>Start (AD)</th><th>End (AD)</th><th>Active</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for y in years %}
+        <tr class="{% if y.is_closed %}opacity-50{% endif %}">
+          <td class="fw-semibold">{{ y.name }}</td>
+          <td>{{ y.company.name }}</td>
+          <td>{{ y.start_date_bs|default:"—" }}</td>
+          <td>{{ y.end_date_bs|default:"—" }}</td>
+          <td class="text-muted">{{ y.start_date }}</td>
+          <td class="text-muted">{{ y.end_date }}</td>
+          <td>{% if y.is_active %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+          <td>
+            {% if y.is_closed %}<span class="badge text-bg-danger">Closed</span>
+            {% elif y.is_active %}<span class="badge text-bg-success">Open</span>
+            {% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'company:financial_year_edit' y.pk %}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+            {% if not y.is_closed %}
+            <a href="{% url 'company:financial_year_close' y.pk %}" class="btn btn-sm btn-outline-danger" title="Close year"><i class="bi bi-lock"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No financial years yet. Add one for each company.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block page_title %}Sales History — {{ product.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <div>
+    <span class="badge text-bg-light">{{ product.sku }}</span>
+    <span class="fw-semibold">{{ product.name }}</span>
+    <span class="text-muted ms-2">Current stock: <strong>{{ product.current_stock|floatformat:3 }}</strong></span>
+  </div>
+  <a href="{% url 'products:product_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Products</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card"><div class="card-body text-center">
+    <div class="text-muted small">Units sold</div><div class="fs-4 fw-semibold">{{ total_qty|floatformat:2 }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body text-center">
+    <div class="text-muted small">Revenue</div><div class="fs-4 fw-semibold">{{ revenue|floatformat:2 }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body text-center">
+    <div class="text-muted small">Gross profit</div><div class="fs-4 fw-semibold {% if profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ profit|floatformat:2 }}</div>
+  </div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header">Sold via sales (posted / returned)</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="text-end">Qty</th><th class="text-end">Unit Price</th><th class="text-end">Unit Cost</th><th class="text-end">Line Total</th><th class="text-end">Profit</th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr>
+          <td><a href="{% url 'sales:sale_detail' item.sale.pk %}" class="text-decoration-none">{{ item.sale.invoice_no }}</a></td>
+          <td>{{ item.sale.sale_date|date:"d M Y" }}</td>
+          <td>{{ item.sale.customer.name }}</td>
+          <td class="text-end">{{ item.quantity|floatformat:2 }}</td>
+          <td class="text-end">{{ item.unit_price|floatformat:2 }}</td>
+          <td class="text-end">{{ item.unit_cost|floatformat:2 }}</td>
+          <td class="text-end">{{ item.line_total|floatformat:2 }}</td>
+          <td class="text-end {% if item.profit < 0 %}text-danger{% else %}text-success{% endif %}">{{ item.profit|floatformat:2 }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No sales for this product yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -3,16 +3,25 @@
 {% block content %}
 <div class="d-flex justify-content-between mb-3 flex-wrap gap-2">
   <form class="d-flex gap-2 flex-wrap" method="get">
-    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Invoice no..." style="width:160px">
-    <select name="supplier" class="form-select" style="width:180px">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Invoice no / supplier..." style="width:180px">
+    <input type="date" name="date_from" value="{{ date_from }}" class="form-control" style="width:150px" title="Date from">
+    <input type="date" name="date_to" value="{{ date_to }}" class="form-control" style="width:150px" title="Date to">
+    <select name="supplier" class="form-select" style="width:170px">
       <option value="">All suppliers</option>
       {% for s in suppliers %}<option value="{{ s.pk }}" {% if supplier_id == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
     </select>
-    <select name="status" class="form-select" style="width:150px">
+    <select name="status" class="form-select" style="width:130px">
       <option value="">All status</option>
-      <option value="PAID" {% if status == 'PAID' %}selected{% endif %}>Paid</option>
-      <option value="PARTIAL" {% if status == 'PARTIAL' %}selected{% endif %}>Partial</option>
-      <option value="UNPAID" {% if status == 'UNPAID' %}selected{% endif %}>Unpaid</option>
+      <option value="DRAFT" {% if status == 'DRAFT' %}selected{% endif %}>Draft</option>
+      <option value="POSTED" {% if status == 'POSTED' %}selected{% endif %}>Posted</option>
+      <option value="CANCELLED" {% if status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+      <option value="RETURNED" {% if status == 'RETURNED' %}selected{% endif %}>Returned</option>
+    </select>
+    <select name="payment_status" class="form-select" style="width:150px">
+      <option value="">All payment</option>
+      <option value="PAID" {% if payment_status == 'PAID' %}selected{% endif %}>Paid</option>
+      <option value="PARTIAL" {% if payment_status == 'PARTIAL' %}selected{% endif %}>Partial</option>
+      <option value="UNPAID" {% if payment_status == 'UNPAID' %}selected{% endif %}>Unpaid</option>
     </select>
     <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
   </form>
@@ -23,26 +32,31 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-      <thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Items</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Due</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Items</th><th class="text-end">Subtotal</th><th class="text-end">VAT</th><th class="text-end">Grand Total</th><th class="text-end">Paid</th><th class="text-end">Due</th><th>Status</th><th>Payment</th><th>By</th><th class="text-end">Actions</th></tr></thead>
       <tbody>
       {% for p in purchases %}
-        <tr>
+        <tr class="{% if p.status == 'CANCELLED' %}opacity-50{% endif %}">
           <td><a href="{% url 'purchases:purchase_detail' p.pk %}" class="text-decoration-none fw-semibold">{{ p.invoice_no }}</a></td>
           <td>{{ p.purchase_date|date:"d M Y" }}</td>
           <td>{{ p.supplier.name }}</td>
           <td>{{ p.items.count }}</td>
+          <td class="text-end">{{ p.subtotal|floatformat:2 }}</td>
+          <td class="text-end">{{ p.tax|floatformat:2 }}</td>
           <td class="text-end fw-semibold">{{ p.grand_total|floatformat:2 }}</td>
           <td class="text-end">{{ p.paid_amount|floatformat:2 }}</td>
           <td class="text-end {% if p.due_amount > 0 %}text-danger{% endif %}">{{ p.due_amount|floatformat:2 }}</td>
+          <td>{% include "partials/purchase_status_badge.html" with status=p.status %}</td>
           <td>{% include "partials/payment_badge.html" with status=p.payment_status %}</td>
+          <td class="text-muted small">{{ p.created_by|default:"—" }}</td>
           <td class="text-end text-nowrap">
-            <a href="{% url 'purchases:purchase_invoice' p.pk %}" class="btn btn-sm btn-outline-secondary" title="Invoice"><i class="bi bi-receipt"></i></a>
-            {% if user.can_manage_purchases %}
+            <a href="{% url 'purchases:purchase_detail' p.pk %}" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+            <a href="{% url 'purchases:purchase_print' p.pk %}" class="btn btn-sm btn-outline-secondary" title="Print"><i class="bi bi-receipt"></i></a>
+            {% if user.can_manage_purchases and p.status == 'POSTED' and p.due_amount > 0 %}
             <a href="{% url 'purchases:purchase_pay' p.pk %}" class="btn btn-sm btn-outline-primary" title="Pay"><i class="bi bi-cash-coin"></i></a>
             {% endif %}
           </td>
         </tr>
-      {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No purchases found.</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="13" class="text-center text-muted py-4">No purchases found.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

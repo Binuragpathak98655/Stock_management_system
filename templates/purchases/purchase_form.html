@@ -4,26 +4,59 @@
 <form method="post" novalidate>
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-  <div class="row g-3 mb-3">
-    <div class="col-md-4">{% include "partials/field.html" with field=form.supplier %}</div>
-    <div class="col-md-3">{% include "partials/field.html" with field=form.purchase_date %}</div>
-    <div class="col-md-2">{% include "partials/field.html" with field=form.discount %}</div>
-    <div class="col-md-3">{% include "partials/field.html" with field=form.tax_rate %}</div>
-    <div class="col-md-4">{% include "partials/field.html" with field=form.paid_amount %}</div>
-    <div class="col-md-8">{% include "partials/field.html" with field=form.note %}</div>
+
+  <div class="card mb-3">
+    <div class="card-header fw-semibold">PURCHASE / TAX INVOICE</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-3">{% include "partials/field.html" with field=form.supplier %}</div>
+        <div class="col-md-2">{% include "partials/field.html" with field=form.party_pan %}</div>
+        <div class="col-md-2">{% include "partials/field.html" with field=form.reference_number %}</div>
+        <div class="col-md-2">{% include "partials/field.html" with field=form.payment_mode %}</div>
+        <div class="col-md-3">
+          <label class="form-label" for="purchaseBsDate">Purchase Date (BS)</label>
+          <input type="text" class="form-control" id="purchaseBsDate" name="purchase_date_bs" placeholder="2083/03/21" autocomplete="off">
+          {{ form.purchase_date.as_hidden }}
+          {% for error in form.purchase_date.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-2">{% include "partials/field.html" with field=form.invoice_time %}</div>
+        <div class="col-md-2">{% include "partials/field.html" with field=form.discount %}</div>
+        <div class="col-md-2">{% include "partials/field.html" with field=form.tax_rate %}</div>
+        <div class="col-md-2">{% include "partials/field.html" with field=form.paid_amount %}</div>
+        <div class="col-md-3">{% include "partials/field.html" with field=form.terms %}</div>
+        <div class="col-md-3">{% include "partials/field.html" with field=form.note %}</div>
+      </div>
+    </div>
   </div>
 
   <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-      <span>Items</span>
-      <a href="#" id="addPurchaseRow" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Add Product</a>
+      <span>Items <small class="text-muted">(stock is added only when the purchase is posted; Enter on the rate adds the next row)</small></span>
+      <a href="#" id="addPurchaseRow" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Add Item</a>
     </div>
     <div class="table-responsive">
-      <table class="table mb-0" id="purchaseItems">
-        <thead><tr><th>Product</th><th>Unit</th><th style="width:130px">Quantity</th><th style="width:140px">Rate</th><th class="text-end">Line Total</th><th></th></tr></thead>
+      <table class="table table-sm table-bordered align-middle mb-0" id="purchaseItems">
+        <thead class="table-light">
+          <tr>
+            <th style="width:36px">S.N.</th>
+            <th>Product</th>
+            <th style="width:70px">HS Code</th>
+            <th style="min-width:200px">Description</th>
+            <th style="width:80px">Qty.</th>
+            <th style="width:80px">Unit</th>
+            <th style="width:80px">Pckg. Qty.</th>
+            <th style="width:80px">Pckg. Unit</th>
+            <th style="width:100px">Rate</th>
+            <th style="width:90px">Disc %</th>
+            <th style="width:90px">VAT %</th>
+            <th class="text-end" style="width:110px">Amount</th>
+            <th></th>
+          </tr>
+        </thead>
         <tbody></tbody>
       </table>
     </div>
+    <div class="card-footer small text-muted" id="purchaseUnitTotals"></div>
   </div>
 
   <div class="card mt-3">
@@ -31,20 +64,29 @@
       <table class="table-sm" style="min-width:280px">
         <tr><td class="pe-4">Subtotal</td><td class="text-end fw-semibold" id="purchaseSubtotal">0.00</td></tr>
         <tr><td>Discount</td><td class="text-end" id="purchaseDiscount">0.00</td></tr>
+        <tr><td>Taxable Amount</td><td class="text-end" id="purchaseTaxable">0.00</td></tr>
         <tr><td>VAT</td><td class="text-end" id="purchaseTax">0.00</td></tr>
         <tr class="border-top"><td class="fw-bold">Grand Total</td><td class="text-end fw-bold fs-5" id="purchaseGrandTotal">0.00</td></tr>
       </table>
     </div>
     <div class="card-footer d-flex gap-2">
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Purchase</button>
-      <a href="{% url 'purchases:purchase_list' %}" class="btn btn-outline-secondary">Cancel</a>
+      <button type="submit" name="action" value="draft" class="btn btn-outline-secondary"><i class="bi bi-save me-1"></i>Save Draft</button>
+      <button type="submit" name="action" value="post" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Post Purchase</button>
+      <a href="{% url 'purchases:purchase_list' %}" class="btn btn-outline-danger ms-auto">Cancel</a>
+      <span class="small text-muted align-self-center">F2 Date · F4 Party · Ctrl+S Save</span>
     </div>
   </div>
 </form>
 {% endblock %}
 {% block extra_js %}
 {% load static %}
-<script>window.PRODUCTS_DATA = JSON.parse('{{ products_json|safe }}');</script>
+{{ products_json|json_script:"products-data" }}
+{{ parties_json|json_script:"parties-data" }}
+<script>
+window.PRODUCTS_DATA = JSON.parse(document.getElementById('products-data').textContent);
+window.PARTIES_DATA = JSON.parse(document.getElementById('parties-data').textContent);
+window.DEFAULT_VAT_RATE = {{ active_company.default_vat_rate|default:"13" }};
+</script>
 <script src="{% static 'js/items.js' %}"></script>
 <script>document.addEventListener('DOMContentLoaded', () => initItemsForm('purchase'));</script>
 {% endblock %}

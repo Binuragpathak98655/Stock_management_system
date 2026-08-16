@@ -2,8 +2,10 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models import Sum
+from django.utils import timezone
 
 from accounts.models import User
+from company.services import get_default_company_id
 
 
 class StockTransaction(models.Model):
@@ -36,12 +38,17 @@ class StockTransaction(models.Model):
     # Types that DECREASE stock
     NEGATIVE_TYPES = (SALE, PURCHASE_RETURN, ADJUSTMENT_OUT, DAMAGE)
 
-    product = models.ForeignKey("products.Product", on_delete=models.CASCADE, related_name="stock_transactions")
+    company = models.ForeignKey(
+        "company.Company", on_delete=models.PROTECT, related_name="stock_transactions", default=get_default_company_id
+    )
+    product = models.ForeignKey("products.Product", on_delete=models.PROTECT, related_name="stock_transactions")
     transaction_type = models.CharField(max_length=30, choices=TYPE_CHOICES)
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
     reference_type = models.ForeignKey(ContentType, on_delete=models.SET_NULL, null=True, blank=True)
     reference_id = models.PositiveBigIntegerField(null=True, blank=True)
     reference = GenericForeignKey("reference_type", "reference_id")
+    reference_number = models.CharField(max_length=50, blank=True, help_text="Human-readable reference (invoice no etc.)")
+    transaction_date = models.DateField(default=timezone.localdate, db_index=True)
     unit_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     note = models.CharField(max_length=255, blank=True)
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
@@ -49,7 +56,13 @@ class StockTransaction(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
-        indexes = [models.Index(fields=["product", "created_at"])]
+        indexes = [
+            models.Index(fields=["product", "created_at"]),
+            models.Index(fields=["product", "transaction_date"]),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="stock_transaction_quantity_positive"),
+        ]
 
     def __str__(self):
         sign = "+" if self.transaction_type in self.POSITIVE_TYPES else "-"
@@ -64,7 +77,7 @@ class StockTransaction(models.Model):
         from django.db.models import Case, DecimalField, When
 
         return (
-            cls.objects.filter(product=product)
+            cls.objects.filter(product=product, company_id=product.company_id)
             .aggregate(
                 total=Sum(
                     Case(
@@ -85,7 +98,10 @@ class StockTransaction(models.Model):
 
 
 class StockAdjustment(models.Model):
-    adjustment_no = models.CharField(max_length=20, unique=True)
+    company = models.ForeignKey(
+        "company.Company", on_delete=models.PROTECT, related_name="stock_adjustments", default=get_default_company_id
+    )
+    adjustment_no = models.CharField(max_length=20)
     product = models.ForeignKey("products.Product", on_delete=models.PROTECT, related_name="adjustments")
     adjustment_type = models.CharField(
         max_length=20,
@@ -98,11 +114,15 @@ class StockAdjustment(models.Model):
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
     reason = models.CharField(max_length=255)
     note = models.TextField(blank=True)
+    transaction_date = models.DateField(default=timezone.localdate, db_index=True)
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "adjustment_no"], name="unique_adjustment_no_per_company"),
+        ]
 
     def __str__(self):
         return self.adjustment_no
@@ -113,27 +133,39 @@ class StockAdjustment(models.Model):
 
 
 class Warehouse(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+    company = models.ForeignKey(
+        "company.Company", on_delete=models.PROTECT, related_name="warehouses", default=get_default_company_id
+    )
+    name = models.CharField(max_length=100)
     address = models.TextField(blank=True)
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "name"], name="unique_warehouse_per_company"),
+        ]
 
     def __str__(self):
         return self.name
 
 
 class StockTransfer(models.Model):
-    transfer_no = models.CharField(max_length=20, unique=True)
+    company = models.ForeignKey(
+        "company.Company", on_delete=models.PROTECT, related_name="stock_transfers", default=get_default_company_id
+    )
+    transfer_no = models.CharField(max_length=20)
     from_warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="transfers_out")
     to_warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="transfers_in")
-    transfer_date = models.DateField(auto_now_add=True)
+    transfer_date = models.DateField(default=timezone.localdate, db_index=True)
     note = models.TextField(blank=True)
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "transfer_no"], name="unique_transfer_no_per_company"),
+        ]
 
     def __str__(self):
         return self.transfer_no
