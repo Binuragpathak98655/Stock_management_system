@@ -329,11 +329,12 @@ def post_voucher(voucher, created_by=None, validate_financial_year=True):
         voucher.posted_at = timezone.now()
         voucher.created_by = created_by or voucher.created_by
         voucher.save(update_fields=["status", "posted_at", "created_by", "updated_at"])
-        AuditLog.objects.create(
+        AuditLog.record(
+            "VOUCHER_POSTED",
             user=created_by,
             company=voucher.company,
-            event="POST",
-            object_repr=f"Voucher {voucher.voucher_number} ({voucher.get_voucher_type_display()})",
+            object_ref=voucher.voucher_number,
+            details={"type": voucher.voucher_type, "date": voucher.voucher_date.isoformat()},
         )
         return voucher
 
@@ -350,11 +351,12 @@ def cancel_voucher(voucher, created_by=None):
         voucher.status = Voucher.CANCELLED
         voucher.cancelled_at = timezone.now()
         voucher.save(update_fields=["status", "cancelled_at", "updated_at"])
-        AuditLog.objects.create(
+        AuditLog.record(
+            "VOUCHER_CANCELLED",
             user=created_by,
             company=voucher.company,
-            event="CANCEL",
-            object_repr=f"Voucher {voucher.voucher_number} ({voucher.get_voucher_type_display()})",
+            object_ref=voucher.voucher_number,
+            details={"type": voucher.voucher_type},
         )
         return voucher
 
