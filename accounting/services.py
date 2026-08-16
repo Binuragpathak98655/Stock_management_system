@@ -14,6 +14,7 @@ from decimal import Decimal
 from functools import lru_cache
 
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from accounts.models import AuditLog
@@ -34,11 +35,9 @@ CHART_ACCOUNTS = [
     # (code, name, group_name, parent_group_name, group_type, flags)
     ("1001", "Cash", "Current Assets", "Assets", "ASSET", {"is_cash": True}),
     ("1002", "Bank", "Current Assets", "Assets", "ASSET", {"is_bank": True}),
-    ("1003", "Accounts Receivable", "Current Assets", "Assets", "ASSET", {}),
     ("1004", "Inventory", "Current Assets", "Assets", "ASSET", {"is_inventory": True}),
     ("1005", "VAT Input", "Current Assets", "Assets", "ASSET", {}),
     ("1100", "Fixed Assets", "Fixed Assets", "Assets", "ASSET", {}),
-    ("2001", "Accounts Payable", "Current Liabilities", "Liabilities", "LIABILITY", {}),
     ("2002", "VAT Output", "Current Liabilities", "Liabilities", "LIABILITY", {}),
     ("2003", "VAT Payable", "Current Liabilities", "Liabilities", "LIABILITY", {}),
     ("2100", "Loans", "Long Term Liabilities", "Liabilities", "LIABILITY", {}),
@@ -81,8 +80,10 @@ def ensure_chart_of_accounts(company):
         ("EXPENSE", None, "Expenses"),
         ("ASSET", "Assets", "Current Assets"),
         ("ASSET", "Assets", "Fixed Assets"),
+        ("ASSET", "Current Assets", "Sundry Debtors"),
         ("LIABILITY", "Liabilities", "Current Liabilities"),
         ("LIABILITY", "Liabilities", "Long Term Liabilities"),
+        ("LIABILITY", "Current Liabilities", "Sundry Creditors"),
     ):
         parent = groups.get(parent_name)
         groups[name], _ = AccountGroup.objects.get_or_create(
@@ -122,14 +123,6 @@ def get_cash_ledger(company):
 
 def get_bank_ledger(company):
     return get_chart_ledger(company, "1002", "Bank")
-
-
-def get_receivable_ledger(company):
-    return get_chart_ledger(company, "1003", "Accounts Receivable")
-
-
-def get_payable_ledger(company):
-    return get_chart_ledger(company, "2001", "Accounts Payable")
 
 
 def get_inventory_ledger(company):
@@ -182,19 +175,19 @@ def get_expense_ledger(company, code="5007", name="General Expenses"):
 
 
 def get_customer_ledger(customer):
-    """The LedgerAccount behind a Customer (created lazily under Accounts
-    Receivable). Customer balances derive from this ledger."""
+    """The LedgerAccount behind a Customer (created lazily under the Sundry
+    Debtors group). Customer balances derive from this ledger."""
     from .models import LedgerAccount
 
     if customer.accounting_ledger_id:
         return customer.accounting_ledger
     ensure_chart_of_accounts(customer.company)
-    receivable = get_receivable_ledger(customer.company)
+    debtors = customer.company.account_groups.filter(name="Sundry Debtors").first()
     ledger, _ = LedgerAccount.objects.get_or_create(
         company=customer.company,
         name=customer.name,
         defaults={
-            "group": receivable,
+            "group": debtors,
             "code": customer.customer_code or f"CUS-{customer.pk:04d}",
             "is_customer_ledger": True,
             "is_system": True,
@@ -209,19 +202,19 @@ def get_customer_ledger(customer):
 
 
 def get_supplier_ledger(supplier):
-    """The LedgerAccount behind a Supplier (created lazily under Accounts
-    Payable). Supplier balances derive from this ledger."""
+    """The LedgerAccount behind a Supplier (created lazily under the Sundry
+    Creditors group). Supplier balances derive from this ledger."""
     from .models import LedgerAccount
 
     if supplier.accounting_ledger_id:
         return supplier.accounting_ledger
     ensure_chart_of_accounts(supplier.company)
-    payable = get_payable_ledger(supplier.company)
+    creditors = supplier.company.account_groups.filter(name="Sundry Creditors").first()
     ledger, _ = LedgerAccount.objects.get_or_create(
         company=supplier.company,
         name=supplier.name,
         defaults={
-            "group": payable,
+            "group": creditors,
             "code": supplier.supplier_code or f"SUP-{supplier.pk:04d}",
             "is_supplier_ledger": True,
             "is_system": True,
@@ -457,13 +450,44 @@ def get_trial_balance(company, financial_year=None, up_to_date=None):
     return rows, _money(debit_total), _money(credit_total)
 
 
+def _group_ledgers(company, group_name):
+    from .models import LedgerAccount
+
+    group = company.account_groups.filter(name=group_name).first()
+    if group is None:
+        return LedgerAccount.objects.none()
+    return LedgerAccount.objects.filter(company=company, group=group)
+
+
+def get_receivables_total(company, up_to_date=None):
+    """Total customer outstanding (sum of Sundry Debtors ledgers)."""
+    from decimal import Decimal as D
+
+    total = D("0")
+    for ledger in _group_ledgers(company, "Sundry Debtors"):
+        total += get_ledger_balance(ledger, up_to_date)["net"]
+    return total if total > 0 else D("0")
+
+
+def get_payables_total(company, up_to_date=None):
+    """Total supplier outstanding (sum of Sundry Creditors ledgers)."""
+    from decimal import Decimal as D
+
+    total = D("0")
+    for ledger in _group_ledgers(company, "Sundry Creditors"):
+        net = get_ledger_balance(ledger, up_to_date)["net"]
+        if net < 0:
+            total += -net
+    return total
+
+
 def company_balances(company, up_to_date=None):
     """Convenience aggregates for dashboards/reports."""
     return {
         "cash": get_ledger_balance(get_cash_ledger(company), up_to_date),
         "bank": get_ledger_balance(get_bank_ledger(company), up_to_date),
-        "receivables": get_ledger_balance(get_receivable_ledger(company), up_to_date),
-        "payables": get_ledger_balance(get_payable_ledger(company), up_to_date),
+        "receivables": get_receivables_total(company, up_to_date),
+        "payables": get_payables_total(company, up_to_date),
         "inventory": get_ledger_balance(get_inventory_ledger(company), up_to_date),
         "vat_input": get_ledger_balance(get_vat_input_ledger(company), up_to_date),
         "vat_output": get_ledger_balance(get_vat_output_ledger(company), up_to_date),

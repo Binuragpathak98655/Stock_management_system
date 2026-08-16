@@ -37,9 +37,7 @@ from .services import (
     get_cogs_ledger,
     get_customer_ledger,
     get_inventory_ledger,
-    get_payable_ledger,
     get_purchase_return_ledger,
-    get_receivable_ledger,
     get_sales_ledger,
     get_sales_return_ledger,
     get_supplier_ledger,
@@ -81,10 +79,10 @@ def post_sale_voucher(sale, created_by=None):
         return None
     ensure_chart_of_accounts(company)
     entries = [
-        {"ledger_account": get_receivable_ledger(company), "debit": sale.grand_total, "reference": sale.invoice_no},
+        {"ledger_account": get_customer_ledger(sale.customer), "debit": sale.grand_total, "reference": sale.invoice_no},
         {"ledger_account": get_sales_ledger(company), "credit": sale.taxable_amount, "reference": sale.invoice_no},
     ]
-    if sale.tax > 0:
+    if _money(sale.tax) > 0:
         entries.append({"ledger_account": get_vat_output_ledger(company), "credit": sale.tax, "reference": sale.invoice_no})
     cogs_total = _money(sum(i.quantity * i.unit_cost for i in sale.items.all()))
     if cogs_total > 0:
@@ -123,7 +121,7 @@ def post_sale_return_voucher(sale_return, created_by=None):
     entries = [
         {"ledger_account": get_sales_return_ledger(company), "debit": sale_return.taxable_amount, "reference": sale_return.return_number},
     ]
-    if sale_return.vat_amount > 0:
+    if _money(sale_return.vat_amount) > 0:
         entries.append({"ledger_account": get_vat_output_ledger(company), "debit": sale_return.vat_amount, "reference": sale_return.return_number})
     entries.append({"ledger_account": customer_ledger, "credit": sale_return.grand_total, "reference": sale_return.return_number})
     cogs_returned = _money(sum(i.quantity * i.sale_item.unit_cost for i in sale_return.items.all()))
@@ -158,9 +156,9 @@ def post_purchase_voucher(purchase, created_by=None):
     entries = [
         {"ledger_account": get_inventory_ledger(company), "debit": purchase.taxable_amount, "reference": purchase.invoice_no},
     ]
-    if purchase.tax > 0:
+    if _money(purchase.tax) > 0:
         entries.append({"ledger_account": get_vat_input_ledger(company), "debit": purchase.tax, "reference": purchase.invoice_no})
-    entries.append({"ledger_account": get_payable_ledger(company), "credit": purchase.grand_total, "reference": purchase.invoice_no})
+    entries.append({"ledger_account": get_supplier_ledger(purchase.supplier), "credit": purchase.grand_total, "reference": purchase.invoice_no})
     voucher = create_voucher(
         company,
         purchase.financial_year,
@@ -192,7 +190,7 @@ def post_purchase_return_voucher(purchase_return, created_by=None):
     company = purchase.company
     if company is None:
         return None
-    reference = f"{purchase.invoice_no}-RET"
+    reference = f"{purchase.invoice_no}-RET-{purchase_return.pk}"
     if _find_voucher(company, Voucher.PURCHASE_RETURN, reference, Voucher.POSTED):
         return None
     ensure_chart_of_accounts(company)
@@ -205,8 +203,8 @@ def post_purchase_return_voucher(purchase_return, created_by=None):
     else:
         net, vat = amount, Decimal("0")
     entries = [
-        {"ledger_account": get_payable_ledger(company), "debit": amount, "reference": reference},
-        {"ledger_account": get_purchase_return_ledger(company), "credit": net, "reference": reference},
+        {"ledger_account": get_supplier_ledger(purchase.supplier), "debit": amount, "reference": reference},
+        {"ledger_account": get_inventory_ledger(company), "credit": net, "reference": reference},
     ]
     if vat > 0:
         entries.append({"ledger_account": get_vat_input_ledger(company), "credit": vat, "reference": reference})
